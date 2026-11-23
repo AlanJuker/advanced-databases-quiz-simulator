@@ -1,6 +1,6 @@
 # Advanced Databases Quiz Simulator
 
-A practice quiz and study guide for **Advanced Databases (MCAI 510), Modules 1–4**. Pick one of three quiz types. Questions come from a bank of 204, with ones you have not seen yet picked first, every attempt is scored, and every question comes with an explanation.
+A practice quiz and study guide for **Advanced Databases (MCAI 510), Modules 1–4**. Pick one of three quiz types. Questions come from a bank of 204 and every quiz continues through it, never at random, every attempt is scored, and every question comes with an explanation.
 
 **Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide:** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
 
@@ -24,6 +24,8 @@ A practice quiz and study guide for **Advanced Databases (MCAI 510), Modules 1�
 ## How a quiz works
 
 - **Style:** the questions test understanding, not memorisation. You identify the concept, pick the right model or design, or spot which rule a scenario breaks, and there are no calculations. Open questions ask one thing each and can be answered in 2–3 sentences.
+- **Always different, never random:** each quiz takes the questions you have completed the fewest times, then the ones done longest ago, following a fixed walk through the bank that rotates through Modules 1–4. Nothing repeats until you have done every question, and two quizzes in a row never share a question.
+- **Unfinished quizzes come back:** a quiz counts only once you submit it, so if you leave one unfinished, the next start gives you the same questions.
 - **Order:** theory questions first, then scenario questions (a schema, some rows, a buffer state, a rule to interpret), then the open questions.
 - **During the quiz:** a question navigator, flags, an elapsed-time clock, and keyboard shortcuts (`1`–`4` / `A`–`D` to answer, `←` `→` to move, `F` to flag).
 - **Open answers:** after you submit, you see the model answer and a rubric. Points are pre-ticked by keyword matching, and you confirm or correct them. Each open answer earns partial credit.
@@ -45,7 +47,7 @@ npm start          # python3 -m http.server 8000 → http://localhost:8000
 npm test           # node --test (Node 20+)
 ```
 
-The tests check that the question bank is well formed, that each quiz type has the right number and order of questions, that grading still matches after the options are shuffled, and that open answers get the right partial credit. CI runs them on every push.
+The tests check that the question bank is well formed, that each quiz type has the right number and order of questions, that selection is deterministic and an unfinished quiz repeats, that repeated quizzes walk through the whole bank and never repeat the previous quiz, that grading still matches after the options are shuffled, and that open answers get the right partial credit. CI runs them on every push.
 
 ## Project structure
 

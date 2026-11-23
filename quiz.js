@@ -11,33 +11,59 @@ function shuffle(items, rand = Math.random) {
   return a;
 }
 
+// Fixed walk through the bank: round-robin across groups (modules) in bank order, so consecutive questions
+// mix the groups evenly.
+function walk(questions, group = (q) => q.module) {
+  const lists = new Map();
+  for (const q of questions) lists.set(group(q), [...(lists.get(group(q)) || []), q]);
+  const out = [];
+  for (let i = 0; out.length < questions.length; i++) for (const list of lists.values()) if (list[i]) out.push(list[i]);
+  return out;
+}
+
+// No randomness in selection: questions completed the fewest times come first, then the ones completed longest
+// ago, then the fixed walk order. So each attempt continues through the bank, nothing repeats until every
+// question has been done, and the previous attempt's questions come last.
+// `seen` maps id → { n: times completed, at: when last completed } (older saves stored only the count).
+const timesDone = (seen, id) => (typeof seen[id] === "number" ? seen[id] : seen[id]?.n || 0);
+const lastDone = (seen, id) => (typeof seen[id] === "object" && seen[id] ? seen[id].at : 0);
+const nextUp = (questions, seen, group) =>
+  walk(questions, group).map((q, i) => [q, i])
+    .sort(([a, i], [b, j]) => timesDone(seen, a.id) - timesDone(seen, b.id) || lastDone(seen, a.id) - lastDone(seen, b.id) || i - j)
+    .map(([q]) => q);
+
+// Records a submitted attempt. Unfinished attempts are never recorded, so they come back with the same questions.
+function markDone(seen, ids, at = Date.now()) {
+  const out = { ...seen };
+  for (const id of ids) out[id] = { n: timesDone(seen, id) + 1, at };
+  return out;
+}
+
 // Picks n questions of one type, aiming for CODE_SHARE code questions and topping up from
-// whatever is left if a bucket runs short. Least-seen questions come first (random among ties),
-// so repeated quizzes work through the whole bank before anything repeats.
-function pickType(pool, n, rand, seen) {
-  const fresh = (qs) => shuffle(qs, rand).sort((a, b) => (seen[a.id] || 0) - (seen[b.id] || 0));
-  const code = fresh(pool.filter((q) => q.kind === "code"));
-  const theory = fresh(pool.filter((q) => q.kind !== "code"));
+// whatever is left if a bucket runs short. Questions come in nextUp order, never at random.
+function pickType(pool, n, seen) {
+  const code = nextUp(pool.filter((q) => q.kind === "code"), seen);
+  const theory = nextUp(pool.filter((q) => q.kind !== "code"), seen);
   const nCode = Math.min(code.length, Math.round(n * CODE_SHARE));
   const picked = [...code.slice(0, nCode), ...theory.slice(0, n - nCode)];
   const rest = [...theory.slice(n - nCode), ...code.slice(nCode)];
   return [...picked, ...rest.slice(0, n - picked.length)];
 }
 
-// Theory before code; sort is stable, so the random order within each kind is kept.
+// Theory before code; sort is stable, so the selection order within each kind is kept.
 const theoryFirst = (a, b) => (a.kind === "code") - (b.kind === "code");
 
-// Returns quiz items in exam order: theory MC, scenario MC, then open questions.
-// MC options are shuffled; `order` maps display index → original index.
-// `seen` maps question id → times already shown.
+// Returns quiz items in exam order: theory MC, scenario MC, then open questions. The questions are chosen
+// without randomness (see nextUp); only the MC options are shuffled, so the answer is not always in the same
+// place. An item's `order` maps display index → original index.
 function buildQuiz(bank, { mcCount, openCount, seen = {} }, rand = Math.random) {
   const mc = bank.filter((q) => q.type === "mc");
   const open = bank.filter((q) => q.type === "open");
   const nMc = Math.min(mc.length, mcCount);
   const nOpen = Math.min(open.length, openCount);
   return [
-    ...shuffle(pickType(mc, nMc, rand, seen), rand).sort(theoryFirst).map((q) => ({ q, order: shuffle([0, 1, 2, 3], rand), choice: null, flagged: false })),
-    ...shuffle(pickType(open, nOpen, rand, seen), rand).sort(theoryFirst).map((q) => ({ q, text: "", points: q.keyPoints.map(() => false), flagged: false })),
+    ...pickType(mc, nMc, seen).sort(theoryFirst).map((q) => ({ q, order: shuffle([0, 1, 2, 3], rand), choice: null, flagged: false })),
+    ...pickType(open, nOpen, seen).sort(theoryFirst).map((q) => ({ q, text: "", points: q.keyPoints.map(() => false), flagged: false })),
   ];
 }
 
@@ -72,4 +98,4 @@ function grade(items) {
   return { earned, total: items.length, percent: items.length ? Math.round((earned / items.length) * 100) : 0, groups };
 }
 
-if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, suggestPoints, itemScore, grade, CODE_SHARE };
+if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, nextUp, markDone, timesDone, suggestPoints, itemScore, grade, CODE_SHARE };

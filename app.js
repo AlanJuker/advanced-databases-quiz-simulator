@@ -1,9 +1,9 @@
-/* global QUESTIONS, buildQuiz, suggestPoints, itemScore, grade */
+/* global QUESTIONS, buildQuiz, markDone, suggestPoints, itemScore, grade */
 // UI layer: renders the four screens (mode picker → quiz → self-grading → results) into #app.
 
 const app = document.getElementById("app");
 const HISTORY_KEY = "adbquiz.history";
-const SEEN_KEY = "adbquiz.seen"; // question id → times shown, so new quizzes prefer unseen questions
+const SEEN_KEY = "adbquiz.seen"; // question id → { n, at }: times completed and when, so quizzes walk the bank
 const PASS_MARK = 70;
 const LETTERS = "ABCD";
 // The real exam is 12 multiple choice + 3 open questions; the other two modes practise one part each.
@@ -45,9 +45,10 @@ function renderSetup() {
   app.innerHTML = `
     <section class="card">
       <h2>Choose a quiz</h2>
-      <p class="muted">Questions cover Modules 1–4. Each quiz gives you questions you haven't seen yet first, so
-      you work through the whole bank before anything repeats. You can move freely between questions. Open answers
-      are graded against a rubric after you submit.</p>
+      <p class="muted">Questions cover Modules 1–4. Each quiz continues through the bank with questions you have not
+      done yet, so nothing repeats until you have done them all. A quiz counts once you submit it; if you leave one
+      unfinished, you get the same questions next time. You can move freely between questions. Open answers are graded
+      against a rubric after you submit.</p>
       <div class="modes">
         ${Object.entries(MODES).map(([k, m], i) => `
           <button class="mode ${i === 0 ? "featured" : ""}" data-mode="${k}">
@@ -160,6 +161,8 @@ function submit() {
   if (missing && !confirm(`You have ${missing} unanswered question${missing > 1 ? "s" : ""}. Submit anyway?`)) return;
   clearInterval(state.timerId);
   state.finishedAt = Date.now();
+  // Recorded only on submit, so an unfinished quiz comes back with the same questions.
+  save(SEEN_KEY, markDone(load(SEEN_KEY, {}), state.items.map((it) => it.q.id)));
   const open = state.items.filter((it) => it.q.type === "open" && it.text.trim());
   open.forEach((it) => (it.points = suggestPoints(it.q, it.text)));
   if (open.length) renderSelfGrade();
@@ -205,9 +208,6 @@ function renderResults() {
   const seconds = Math.round((state.finishedAt - state.startedAt) / 1000);
   if (!state.saved) {
     save(HISTORY_KEY, [{ date: new Date().toISOString(), mode: state.mode, total: g.total, percent: g.percent }, ...load(HISTORY_KEY, [])].slice(0, 20));
-    const seen = load(SEEN_KEY, {});
-    state.items.forEach((it) => (seen[it.q.id] = (seen[it.q.id] || 0) + 1));
-    save(SEEN_KEY, seen);
     state.saved = true;
   }
   const pass = g.percent >= PASS_MARK;

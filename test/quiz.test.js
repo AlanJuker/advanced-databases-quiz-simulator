@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const QUESTIONS = require("../questions.js");
-const { buildQuiz, suggestPoints, itemScore, grade } = require("../quiz.js");
+const { buildQuiz, suggestPoints, itemScore, grade, markDone, timesDone } = require("../quiz.js");
 
 test("question bank is well formed", () => {
   const ids = new Set();
@@ -45,16 +45,39 @@ test("quick quiz is only multiple choice and open quiz is only open questions", 
   assert.ok(open.every((it) => it.q.type === "open"));
 });
 
+test("selection is not random, and an unfinished quiz gives the same questions again", () => {
+  const ids = (seen) => buildQuiz(QUESTIONS, { mcCount: 12, openCount: 3, seen }).map((it) => it.q.id);
+  assert.deepEqual(ids({}), ids({}), "same history, same questions");
+  const first = ids({});
+  assert.deepEqual(ids({}), first, "nothing recorded (unfinished), so the next start is identical");
+  assert.ok(!ids(markDone({}, first, 1)).some((id) => first.includes(id)), "after submitting, all new questions");
+});
+
+test("two quizzes in a row never share a question, even when mixing quiz types", () => {
+  const sizes = [{ mcCount: 12, openCount: 3 }, { mcCount: 10, openCount: 0 }, { mcCount: 0, openCount: 3 }];
+  for (let trial = 0; trial < 20; trial++) {
+    let seen = {};
+    let prev = [];
+    for (let i = 0; i < 30; i++) {
+      const ids = buildQuiz(QUESTIONS, { ...sizes[Math.floor(Math.random() * sizes.length)], seen }).map((it) => it.q.id);
+      assert.ok(!ids.some((id) => prev.includes(id)), `quiz ${i + 1} repeats the previous one`);
+      seen = markDone(seen, ids, i + 1);
+      prev = ids;
+    }
+  }
+});
+
 test("repeated quizzes work through the whole bank before repeating a question", () => {
-  const seen = {};
-  const take = (opts) => buildQuiz(QUESTIONS, { ...opts, seen }).forEach((it) => (seen[it.q.id] = (seen[it.q.id] || 0) + 1));
+  let seen = {};
+  let at = 0;
+  const take = (opts) => (seen = markDone(seen, buildQuiz(QUESTIONS, { ...opts, seen }).map((it) => it.q.id), ++at));
   const open = QUESTIONS.filter((q) => q.type === "open");
   for (let i = 0; i < open.length / 3; i++) take({ mcCount: 0, openCount: 3 });
-  assert.ok(open.every((q) => seen[q.id] === 1), "every open question once, none twice");
+  assert.ok(open.every((q) => timesDone(seen, q.id) === 1), "every open question once, none twice");
   for (let i = 0; i < 40; i++) take({ mcCount: 12, openCount: 3 });
   for (const type of ["mc", "open"]) {
     for (const kind of ["theory", "code"]) {
-      const counts = QUESTIONS.filter((q) => q.type === type && q.kind === kind).map((q) => seen[q.id] || 0);
+      const counts = QUESTIONS.filter((q) => q.type === type && q.kind === kind).map((q) => timesDone(seen, q.id));
       if (counts.length) assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `${type}-${kind} counts stay even`);
     }
   }
