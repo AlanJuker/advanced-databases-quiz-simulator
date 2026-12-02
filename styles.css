@@ -222,3 +222,20 @@ figure { margin: 12px 0; }
   .flow .arrow { transform: rotate(90deg); margin: 0 auto; }
   .flow .step { flex-basis: 100%; }
 }
+
+/* Instant feedback */
+.options .option.right { border-color: var(--good); background: var(--good-soft); }
+.options .option.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.feedback { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; }
+.feedback.right { border-left-color: var(--good); background: var(--good-soft); }
+.feedback.wrong { border-left-color: var(--bad); background: var(--bad-soft); }
+.feedback p { margin: 6px 0 0; }
+.feedback summary { cursor: pointer; font-weight: 600; }
+
+/* Marathon and setup toggles */
+.modes .mode.best { border: 2px solid var(--good); }
+.pill.good { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--good); color: var(--bg); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; }
+.toggles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); margin-top: 14px; }
+.toggles label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.toggles input { margin-top: 4px; }
+.retry-card { display: grid; gap: 6px; justify-items: start; margin: 14px 0; padding: 14px 16px; border: 2px solid var(--good); border-radius: 10px; background: var(--good-soft); }

@@ -1,10 +1,16 @@
-/* global QUESTIONS, FINAL, buildQuiz, buildFinal, markDone, suggestPoints, itemScore, grade */
+/* global QUESTIONS, FINAL, shuffle, buildQuiz, buildFinal, markDone, suggestPoints, itemScore, grade */
 // UI layer: renders the four screens (mode picker → quiz → self-grading → results) into #app.
 
 const app = document.getElementById("app");
 const HISTORY_KEY = "adbquiz.history";
 const SEEN_KEY = "adbquiz.seen"; // question id → { n, at }: times completed and when, so quizzes walk the bank
 const PASS_MARK = 70;
+const INSTANT_KEY = "adbquiz.feedback"; // "Instant feedback" choice, on by default
+const UNTIMED_KEY = "adbquiz.untimed"; // "No time limit" choice for the Final exam
+// The last Marathon's still-wrong questions: { date, total, ids }. Retry rounds ask only these, and the
+// Marathon's score becomes the latest one.
+const MISSED_KEY = "adbquiz.marathon.missed";
+const FINAL_MC = FINAL.filter((q) => q.type === "mc");
 const LETTERS = "ABCD";
 // The final exam (Week 10) is 12 multiple choice + 3 written-response questions, 30 minutes, 30 marks, mostly
 // Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) stay for review.
@@ -12,12 +18,13 @@ const MODES = {
   final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, review: 2, open: 3, minutes: 30 },
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
   finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
+  marathon: { bank: "final", title: "Marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: true },
   real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
   quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
   open: { title: "Midterm open quiz", detail: "3 open questions from Modules 1–4", mc: 0, open: 3 },
 };
 
-let state = null; // { screen, mode, items, index, startedAt, finishedAt, timerId, saved }
+let state = null; // { screen, mode, instant, items, index, startedAt, deadline, finishedAt, timerId, saved, retry, marathon }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
@@ -51,9 +58,10 @@ function renderSetup() {
       <div class="bar"><span style="width: ${pct}%"></span></div><span class="small">${pct}%</span></div>`;
   };
   const buttons = (bank) => Object.entries(MODES).filter(([, m]) => (m.bank ?? "mid") === bank).map(([k, m]) => `
-    <button class="mode ${k === "final" ? "featured" : ""}" data-mode="${k}">
-      <strong>${m.title}</strong><span class="muted small">${m.detail}</span>
+    <button class="mode ${k === "final" ? "featured" : ""} ${m.marathon ? "best" : ""}" data-mode="${k}">
+      <strong>${m.title}${m.marathon ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
+  const missed = load(MISSED_KEY, { ids: [] });
   app.innerHTML = `
     <section class="card">
       <h2>Final exam practice · Modules 5–9</h2>
@@ -63,6 +71,15 @@ function renderSetup() {
       three sample questions the professor showed in class. Each attempt continues through the bank, so nothing repeats
       until you have done everything; an unfinished attempt gives the same questions next time.</p>
       <div class="modes">${buttons("final")}</div>
+      <div class="toggles">
+        <label><input type="checkbox" id="instant" ${load(INSTANT_KEY, true) ? "checked" : ""}>
+          <span><strong>Instant feedback</strong><br><span class="muted small">See if each answer is right, with the explanation, as soon as you pick it. Written questions get a "Show model answer" button.</span></span></label>
+        <label><input type="checkbox" id="untimed" ${load(UNTIMED_KEY, false) ? "checked" : ""}>
+          <span><strong>No time limit</strong><br><span class="muted small">The Final exam clock counts up and never submits for you.</span></span></label>
+      </div>
+      ${missed.ids.length ? `<div class="retry-card"><strong>Your last Marathon: ${missed.ids.length} question${missed.ids.length > 1 ? "s" : ""} still wrong</strong>
+        <span class="muted small">Score so far ${marathonPercent(missed)}%. Retry only those; your Marathon score updates as you fix them.</span>
+        <button data-act="retry-missed">Retry the ${missed.ids.length} I got wrong</button></div>` : ""}
       ${coverage(FINAL)}
     </section>
     <section class="card">
@@ -83,19 +100,38 @@ function renderSetup() {
     </section>` : ""}`;
 }
 
-function startQuiz(mode) {
+const mcItem = (q) => ({ q, order: shuffle([0, 1, 2, 3]), choice: null, flagged: false });
+const marathonPercent = (m) => Math.round(((m.total - m.ids.length) / m.total) * 100);
+
+// Reads the toggles when they are on screen (setup) and remembers them; otherwise reuses the saved choice.
+function options() {
+  const pick = (id, key, fallback) => {
+    const el = document.getElementById(id);
+    if (el) save(key, el.checked);
+    return el ? el.checked : load(key, fallback);
+  };
+  return { instant: pick("instant", INSTANT_KEY, true), untimed: pick("untimed", UNTIMED_KEY, false) };
+}
+
+function startQuiz(mode, retry = null) {
   const m = MODES[mode];
   const seen = load(SEEN_KEY, {});
+  const { instant, untimed } = options();
+  // The Marathon holds every final MC question, so a random order is safe; a retry round asks only the missed ones.
+  const items = retry ? shuffle(FINAL_MC.filter((q) => retry.ids.includes(q.id))).map(mcItem)
+    : m.marathon ? shuffle(FINAL_MC).map(mcItem)
+    : m.bank === "final" ? buildFinal(FINAL, QUESTIONS, { mcCount: m.mc, reviewCount: m.review, openCount: m.open, seen })
+    : buildQuiz(QUESTIONS, { mcCount: m.mc, openCount: m.open, seen });
   state = {
     screen: "quiz",
     mode,
-    items: m.bank === "final"
-      ? buildFinal(FINAL, QUESTIONS, { mcCount: m.mc, reviewCount: m.review, openCount: m.open, seen })
-      : buildQuiz(QUESTIONS, { mcCount: m.mc, openCount: m.open, seen }),
+    instant,
+    items,
     index: 0,
     startedAt: Date.now(),
-    deadline: m.minutes ? Date.now() + m.minutes * 60000 : null,
+    deadline: m.minutes && !untimed ? Date.now() + m.minutes * 60000 : null,
     saved: false,
+    retry,
   };
   state.timerId = setInterval(tick, 1000);
   renderQuestion();
@@ -122,7 +158,8 @@ function navClass(it, i) {
 function updateProgress() {
   const { items } = state;
   document.querySelector(".progress > span").style.width = `${(items.filter(isAnswered).length / items.length) * 100}%`;
-  document.querySelector(`[data-goto="${state.index}"]`).className = navClass(items[state.index], state.index);
+  const btn = document.querySelector(`[data-goto="${state.index}"]`); // no navigator in the Marathon
+  if (btn) btn.className = navClass(items[state.index], state.index);
 }
 
 function renderQuestion() {
@@ -130,16 +167,18 @@ function renderQuestion() {
   const it = items[index];
   const q = it.q;
   const last = index === items.length - 1;
+  const long = items.length > 15; // Marathon: a plain counter instead of a wall of navigator boxes
+  const feedback = state.instant && q.type === "mc" && it.choice !== null; // instant mode: answer locked, verdict shown
   app.innerHTML = `
     <div class="topbar">
       <strong>Question ${index + 1} of ${items.length}</strong>
       <span class="timer ${state.deadline && secondsLeft() <= 300 ? "low" : ""}" id="timer" role="timer">${timerText()}</span>
     </div>
     <div class="progress" aria-hidden="true"><span style="width: ${(items.filter(isAnswered).length / items.length) * 100}%"></span></div>
-    <nav class="nav" aria-label="Question navigator">
+    ${long ? "" : `<nav class="nav" aria-label="Question navigator">
       ${items.map((x, i) => `<button type="button" data-goto="${i}" class="${navClass(x, i)}"
         aria-label="Question ${i + 1}${isAnswered(x) ? ", answered" : ""}${x.flagged ? ", flagged" : ""}">${i + 1}</button>`).join("")}
-    </nav>
+    </nav>`}
     <section class="card">
       <div class="badges">
         <span class="badge">Module ${q.module}</span>
@@ -152,22 +191,29 @@ function renderQuestion() {
       ${q.type === "mc"
         ? `<div class="options" role="radiogroup" aria-labelledby="prompt">
             ${it.order.map((orig, i) => `
-              <label class="option"><input type="radio" name="opt" value="${i}" ${it.choice === i ? "checked" : ""}>
+              <label class="option ${feedback ? (orig === q.answer ? "right" : it.choice === i ? "wrong" : "") : ""}">
+              <input type="radio" name="opt" value="${i}" ${it.choice === i ? "checked" : ""} ${feedback ? "disabled" : ""}>
               <span class="letter">${LETTERS[i]}</span><span>${esc(q.options[orig])}</span></label>`).join("")}
-          </div>`
-        : `<textarea id="open-answer" aria-labelledby="prompt" spellcheck="false" placeholder="Write your answer as you would in the exam…">${esc(it.text)}</textarea>`}
+          </div>
+          ${feedback ? `<div class="feedback ${it.order[it.choice] === q.answer ? "right" : "wrong"}" role="status">
+            <strong>${it.order[it.choice] === q.answer ? "✓ Correct" : `✗ Not quite. The answer is ${LETTERS[it.order.indexOf(q.answer)]}.`}</strong>
+            <p>${esc(q.explanation)}</p></div>` : ""}`
+        : `<textarea id="open-answer" aria-labelledby="prompt" spellcheck="false" placeholder="Write your answer as you would in the exam…">${esc(it.text)}</textarea>
+          ${state.instant ? `<details class="feedback"><summary>Show model answer</summary>
+            <p class="model-answer">${esc(q.modelAnswer)}</p>
+            <ul>${q.keyPoints.map((p) => `<li>${esc(p.text)}</li>`).join("")}</ul></details>` : ""}`}
     </section>
     <div class="row spread">
       <div class="row">
         <button data-act="prev" ${index === 0 ? "disabled" : ""}>← Previous</button>
-        <button data-act="flag">${it.flagged ? "Unflag" : "Flag for review"}</button>
+        ${long ? "" : `<button data-act="flag">${it.flagged ? "Unflag" : "Flag for review"}</button>`}
       </div>
       <div class="row">
         ${last ? "" : '<button class="primary" data-act="next">Next →</button>'}
         <button data-act="submit" class="${last ? "primary" : ""}">Submit quiz</button>
       </div>
     </div>
-    <p class="muted small kbd-hint">Shortcuts: 1–4 or A–D to answer · ← → to move · F to flag</p>`;
+    <p class="muted small kbd-hint">Shortcuts: 1–4 or A–D to answer · ← → to move${long ? "" : " · F to flag"}</p>`;
 }
 
 function go(i) {
@@ -229,23 +275,44 @@ function renderResults() {
   const g = grade(state.items);
   const seconds = Math.round((state.finishedAt - state.startedAt) / 1000);
   if (!state.saved) {
-    save(HISTORY_KEY, [{ date: new Date().toISOString(), mode: state.mode, count: state.items.length, percent: g.percent }, ...load(HISTORY_KEY, [])].slice(0, 20));
+    const history = load(HISTORY_KEY, []);
+    if (MODES[state.mode].marathon) {
+      // Save what is still wrong. A retry round keeps the Marathon's date and total, so its score is the latest one.
+      const ids = state.items.filter((it) => itemScore(it) === 0).map((it) => it.q.id);
+      state.marathon = state.retry ? { ...state.retry, ids } : { date: new Date().toISOString(), total: g.total, ids };
+      save(MISSED_KEY, state.marathon);
+      const entry = { date: state.marathon.date, mode: "marathon", count: state.marathon.total, percent: marathonPercent(state.marathon) };
+      const i = history.findIndex((h) => h.date === entry.date);
+      if (i >= 0) history[i] = entry;
+      else history.unshift(entry);
+    } else {
+      history.unshift({ date: new Date().toISOString(), mode: state.mode, count: state.items.length, percent: g.percent });
+    }
+    save(HISTORY_KEY, history.slice(0, 20));
     state.saved = true;
   }
-  const pass = g.percent >= PASS_MARK;
+  const m = state.marathon;
+  const percent = m ? marathonPercent(m) : g.percent;
+  const pass = percent >= PASS_MARK;
   app.innerHTML = `
     <section class="card">
       <div class="row spread">
         <div>
-          <div class="score">${g.percent}%</div>
+          <div class="score">${percent}%</div>
           <div class="verdict ${pass ? "pass" : "fail"}">${pass ? "Pass" : "Below the pass mark"} (${PASS_MARK}%)</div>
         </div>
         <div class="muted small">
-          ${MODES[state.mode].title}<br>
-          ${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}<br>
+          ${MODES[state.mode].title}${state.retry ? " · retry round" : ""}<br>
+          ${m ? `${m.total - m.ids.length} / ${m.total} correct` : `${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}`}<br>
           Time used: ${fmt(seconds)}${state.timeUp ? " (time ran out)" : ""}
         </div>
       </div>
+      ${state.retry ? `<p>This round you fixed <strong>${g.total - m.ids.length} of ${g.total}</strong>. Your Marathon score is now ${percent}%.</p>` : ""}
+      ${m ? (m.ids.length
+        ? `<div class="retry-card"><strong>${m.ids.length} question${m.ids.length > 1 ? "s" : ""} still wrong. Give them another go?</strong>
+            <span class="muted small">Only those questions, in a new order. Your Marathon score updates with what you fix.</span>
+            <button class="primary" data-act="retry-missed">Retry the ${m.ids.length} I got wrong</button></div>`
+        : '<div class="retry-card"><strong>Every Marathon question is now correct. 🎉</strong></div>') : ""}
       <h3>Breakdown</h3>
       <div class="bars">
         ${Object.entries(g.groups).sort().map(([k, v]) => {
@@ -312,6 +379,7 @@ app.addEventListener("click", (e) => {
   } else if (act === "submit") submit();
   else if (act === "results") renderResults();
   else if (act === "retake") startQuiz(state.mode);
+  else if (act === "retry-missed") startQuiz("marathon", load(MISSED_KEY, { ids: [] }));
   else if (act === "setup") renderSetup();
   else if (act === "clear-history" && confirm("Delete all saved attempts?")) {
     save(HISTORY_KEY, []);
@@ -323,7 +391,8 @@ app.addEventListener("change", (e) => {
   const t = e.target;
   if (t.name === "opt") {
     state.items[state.index].choice = Number(t.value);
-    updateProgress();
+    if (state.instant) renderQuestion(); // show the verdict and explanation
+    else updateProgress();
   } else if (t.dataset.point !== undefined) {
     state.items[Number(t.dataset.item)].points[Number(t.dataset.point)] = t.checked;
   } else if (t.id === "only-mistakes") {
@@ -348,7 +417,7 @@ document.addEventListener("keydown", (e) => {
   } else if (key === "f") {
     it.flagged = !it.flagged;
     renderQuestion();
-  } else if (it.q.type === "mc" && opt >= 0) {
+  } else if (it.q.type === "mc" && opt >= 0 && !(state.instant && it.choice !== null)) {
     it.choice = opt;
     renderQuestion();
   }

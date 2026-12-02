@@ -11,7 +11,10 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 | **Final exam** | 12 multiple choice (10 from Modules 5–9, 2 cumulative from 1–4) + 3 written responses, 30-minute countdown that submits by itself, 30 marks |
 | **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
 | **Final: written** | 3 written-response questions, no timer |
+| **Marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
 
+- **Options:** *Instant feedback* (on by default) shows right/wrong and the explanation as soon as you pick an answer, and a *Show model answer* button on written questions. *No time limit* turns the Final exam countdown into a clock that counts up.
+- **Marathon retries:** the questions you got wrong (unanswered counts as wrong) are saved, the end screen offers a retry round with only those, and the Marathon score in *Your attempts* updates to the latest result. The start screen offers the retry again if you close the page.
 - **Marks:** 1 per multiple-choice question and 6 per written question, 1 per checklist point, which adds up to the announced 30 marks. The 1/6 split is inferred from the professor's fast-grading checklists (1 mark per required element).
 - **Written questions** use the professor's format: a scenario, a *Required response* and an *Answer format* (one SQL block or one to three sentences). Your first final exam includes the three sample questions shown in class (recovery with a checkpoint, GRANT/REVOKE for `data_analyst`, the four largest farmers_market purchases), marked *Professor's sample*.
 - **Bank (`final-bank.js`):** 153 questions: 132 multiple choice and 21 written, from the Cascade readings and the Module 5, 6, 7 and 9 in-class activities.
