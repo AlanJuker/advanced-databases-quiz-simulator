@@ -11,7 +11,8 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 | **Final exam** | 12 multiple choice (10 from Modules 5–9, 2 cumulative from 1–4) + 3 written responses, 30-minute countdown that submits by itself, 30 marks |
 | **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
 | **Final: written** | 3 written-response questions, no timer |
-| **Marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
+| **Multiple-choice marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
+| **Written marathon** | all 21 written questions in a random order, graded with the 6-point checklist; retry the ones without full marks |
 
 - **Options:** *Instant feedback* (on by default) shows right/wrong and the explanation as soon as you pick an answer, and a *Show model answer* button on written questions. *No time limit* turns the Final exam countdown into a clock that counts up.
 - **Marathon retries:** the questions you got wrong (unanswered counts as wrong) are saved, the end screen offers a retry round with only those, and the Marathon score in *Your attempts* updates to the latest result. The start screen offers the retry again if you close the page.

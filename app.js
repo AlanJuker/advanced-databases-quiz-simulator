@@ -7,10 +7,11 @@ const SEEN_KEY = "adbquiz.seen"; // question id → { n, at }: times completed a
 const PASS_MARK = 70;
 const INSTANT_KEY = "adbquiz.feedback"; // "Instant feedback" choice, on by default
 const UNTIMED_KEY = "adbquiz.untimed"; // "No time limit" choice for the Final exam
-// The last Marathon's still-wrong questions: { date, total, ids }. Retry rounds ask only these, and the
-// Marathon's score becomes the latest one.
-const MISSED_KEY = "adbquiz.marathon.missed";
+// Each Marathon's still-wrong questions: { date, total, ids }. Retry rounds ask only these, and the
+// Marathon's score becomes the latest one. A written question counts as fixed only with full marks.
+const missedKey = (mode) => (mode === "marathon" ? "adbquiz.marathon.missed" : `adbquiz.${mode}.missed`);
 const FINAL_MC = FINAL.filter((q) => q.type === "mc");
+const FINAL_OPEN = FINAL.filter((q) => q.type === "open");
 const LETTERS = "ABCD";
 // The final exam (Week 10) is 12 multiple choice + 3 written-response questions, 30 minutes, 30 marks, mostly
 // Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) stay for review.
@@ -18,7 +19,8 @@ const MODES = {
   final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, review: 2, open: 3, minutes: 30 },
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
   finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
-  marathon: { bank: "final", title: "Marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: true },
+  marathon: { bank: "final", title: "Multiple-choice marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: FINAL_MC },
+  marathonOpen: { bank: "final", title: "Written marathon", detail: `All ${FINAL_OPEN.length} written questions in random order, graded with the 6-point checklist. A question counts once it gets all 6 marks.`, marathon: FINAL_OPEN },
   real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
   quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
   open: { title: "Midterm open quiz", detail: "3 open questions from Modules 1–4", mc: 0, open: 3 },
@@ -61,7 +63,12 @@ function renderSetup() {
     <button class="mode ${k === "final" ? "featured" : ""} ${m.marathon ? "best" : ""}" data-mode="${k}">
       <strong>${m.title}${m.marathon ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
-  const missed = load(MISSED_KEY, { ids: [] });
+  const retryCards = Object.keys(MODES).filter((k) => MODES[k].marathon).map((k) => {
+    const missed = load(missedKey(k), { ids: [] });
+    return missed.ids.length ? `<div class="retry-card"><strong>Your last ${MODES[k].title.toLowerCase()}: ${missed.ids.length} question${missed.ids.length > 1 ? "s" : ""} still wrong</strong>
+      <span class="muted small">Score so far ${marathonPercent(missed)}%. Retry only those; your score updates as you fix them.</span>
+      <button data-act="retry-missed" data-marathon="${k}">Retry the ${missed.ids.length} I got wrong</button></div>` : "";
+  }).join("");
   app.innerHTML = `
     <section class="card">
       <h2>Final exam practice · Modules 5–9</h2>
@@ -77,9 +84,7 @@ function renderSetup() {
         <label><input type="checkbox" id="untimed" ${load(UNTIMED_KEY, false) ? "checked" : ""}>
           <span><strong>No time limit</strong><br><span class="muted small">The Final exam clock counts up and never submits for you.</span></span></label>
       </div>
-      ${missed.ids.length ? `<div class="retry-card"><strong>Your last Marathon: ${missed.ids.length} question${missed.ids.length > 1 ? "s" : ""} still wrong</strong>
-        <span class="muted small">Score so far ${marathonPercent(missed)}%. Retry only those; your Marathon score updates as you fix them.</span>
-        <button data-act="retry-missed">Retry the ${missed.ids.length} I got wrong</button></div>` : ""}
+      ${retryCards}
       ${coverage(FINAL)}
     </section>
     <section class="card">
@@ -100,7 +105,9 @@ function renderSetup() {
     </section>` : ""}`;
 }
 
-const mcItem = (q) => ({ q, order: shuffle([0, 1, 2, 3]), choice: null, flagged: false });
+const toItem = (q) => (q.type === "mc"
+  ? { q, order: shuffle([0, 1, 2, 3]), choice: null, flagged: false }
+  : { q, text: "", points: q.keyPoints.map(() => false), flagged: false, marks: q.keyPoints.length });
 const marathonPercent = (m) => Math.round(((m.total - m.ids.length) / m.total) * 100);
 
 // Reads the toggles when they are on screen (setup) and remembers them; otherwise reuses the saved choice.
@@ -117,9 +124,8 @@ function startQuiz(mode, retry = null) {
   const m = MODES[mode];
   const seen = load(SEEN_KEY, {});
   const { instant, untimed } = options();
-  // The Marathon holds every final MC question, so a random order is safe; a retry round asks only the missed ones.
-  const items = retry ? shuffle(FINAL_MC.filter((q) => retry.ids.includes(q.id))).map(mcItem)
-    : m.marathon ? shuffle(FINAL_MC).map(mcItem)
+  // A Marathon holds its whole pool, so a random order is safe; a retry round asks only the missed ones.
+  const items = m.marathon ? shuffle(m.marathon.filter((q) => !retry || retry.ids.includes(q.id))).map(toItem)
     : m.bank === "final" ? buildFinal(FINAL, QUESTIONS, { mcCount: m.mc, reviewCount: m.review, openCount: m.open, seen })
     : buildQuiz(QUESTIONS, { mcCount: m.mc, openCount: m.open, seen });
   state = {
@@ -278,10 +284,10 @@ function renderResults() {
     const history = load(HISTORY_KEY, []);
     if (MODES[state.mode].marathon) {
       // Save what is still wrong. A retry round keeps the Marathon's date and total, so its score is the latest one.
-      const ids = state.items.filter((it) => itemScore(it) === 0).map((it) => it.q.id);
-      state.marathon = state.retry ? { ...state.retry, ids } : { date: new Date().toISOString(), total: g.total, ids };
-      save(MISSED_KEY, state.marathon);
-      const entry = { date: state.marathon.date, mode: "marathon", count: state.marathon.total, percent: marathonPercent(state.marathon) };
+      const ids = state.items.filter((it) => itemScore(it) < 1).map((it) => it.q.id);
+      state.marathon = state.retry ? { ...state.retry, ids } : { date: new Date().toISOString(), total: state.items.length, ids };
+      save(missedKey(state.mode), state.marathon);
+      const entry = { date: state.marathon.date, mode: state.mode, count: state.marathon.total, percent: marathonPercent(state.marathon) };
       const i = history.findIndex((h) => h.date === entry.date);
       if (i >= 0) history[i] = entry;
       else history.unshift(entry);
@@ -303,15 +309,15 @@ function renderResults() {
         </div>
         <div class="muted small">
           ${MODES[state.mode].title}${state.retry ? " · retry round" : ""}<br>
-          ${m ? `${m.total - m.ids.length} / ${m.total} correct` : `${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}`}<br>
+          ${m ? `${m.total - m.ids.length} / ${m.total} ${state.mode === "marathon" ? "correct" : "with full marks"}` : `${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}`}<br>
           Time used: ${fmt(seconds)}${state.timeUp ? " (time ran out)" : ""}
         </div>
       </div>
-      ${state.retry ? `<p>This round you fixed <strong>${g.total - m.ids.length} of ${g.total}</strong>. Your Marathon score is now ${percent}%.</p>` : ""}
+      ${state.retry ? `<p>This round you fixed <strong>${state.items.length - m.ids.length} of ${state.items.length}</strong>. Your Marathon score is now ${percent}%.</p>` : ""}
       ${m ? (m.ids.length
         ? `<div class="retry-card"><strong>${m.ids.length} question${m.ids.length > 1 ? "s" : ""} still wrong. Give them another go?</strong>
             <span class="muted small">Only those questions, in a new order. Your Marathon score updates with what you fix.</span>
-            <button class="primary" data-act="retry-missed">Retry the ${m.ids.length} I got wrong</button></div>`
+            <button class="primary" data-act="retry-missed" data-marathon="${state.mode}">Retry the ${m.ids.length} I got wrong</button></div>`
         : '<div class="retry-card"><strong>Every Marathon question is now correct. 🎉</strong></div>') : ""}
       <h3>Breakdown</h3>
       <div class="bars">
@@ -379,7 +385,10 @@ app.addEventListener("click", (e) => {
   } else if (act === "submit") submit();
   else if (act === "results") renderResults();
   else if (act === "retake") startQuiz(state.mode);
-  else if (act === "retry-missed") startQuiz("marathon", load(MISSED_KEY, { ids: [] }));
+  else if (act === "retry-missed") {
+    const k = e.target.closest("[data-marathon]").dataset.marathon;
+    startQuiz(k, load(missedKey(k), { ids: [] }));
+  }
   else if (act === "setup") renderSetup();
   else if (act === "clear-history" && confirm("Delete all saved attempts?")) {
     save(HISTORY_KEY, []);
