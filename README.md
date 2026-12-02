@@ -1,6 +1,6 @@
 # Advanced Databases Quiz Simulator
 
-A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (Modules 5–9, with cumulative Modules 1–4 questions) and the earlier midterm quizzes (Modules 1–4). Questions are never picked at random: every attempt continues through the bank, is scored, and comes with explanations.
+A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (Modules 5–9) plus a Final boss over all modules and the earlier midterm quizzes (Modules 1–4). Questions are never picked at random: every attempt continues through the bank, is scored, and comes with explanations.
 
 **Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide (Modules 1–9):** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
 
@@ -8,10 +8,12 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 
 | Quiz | What you get |
 | --- | --- |
-| **Final exam** | 12 multiple choice (10 from Modules 5–9, 2 cumulative from 1–4) + 3 written responses, 30-minute countdown that submits by itself, 30 marks |
+| **Final exam** | 12 multiple choice + 3 written responses from Modules 5–9, 30-minute countdown that submits by itself, 30 marks |
+| **Quick quiz** | 6 multiple-choice questions from Modules 5–9, no timer |
 | **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
 | **Final: written** | 3 written-response questions, no timer |
 | **Multiple-choice marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
+| **Final boss** | every multiple-choice question from Modules 1–9 (315) in a random order, with the same retry rounds |
 | **Written marathon** | all 21 written questions in a random order, graded with the 6-point checklist; retry the ones without full marks |
 
 - **Options:** *Instant feedback* (on by default) shows right/wrong and the explanation as soon as you pick an answer, and a *Show model answer* button on written questions. *No time limit* turns the Final exam countdown into a clock that counts up.

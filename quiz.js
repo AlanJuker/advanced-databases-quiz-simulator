@@ -67,7 +67,7 @@ function buildQuiz(bank, { mcCount, openCount, seen = {} }, rand = Math.random) 
   ];
 }
 
-// Final exam: MC from Modules 5-9 plus a few cumulative Modules 1-4 questions, then written questions in the
+// Final exam: MC from Modules 5-9 (reviewCount adds Modules 1-4 questions, unused now), then written questions in the
 // bank's walk order (the professor's samples come first). Marks follow the exam: 1 per MC question, 1 per
 // rubric point on a written question (6 each), so 12 MC + 3 written = 30 marks.
 function buildFinal(finalBank, reviewBank, { mcCount, reviewCount = 0, openCount, seen = {} }, rand = Math.random) {

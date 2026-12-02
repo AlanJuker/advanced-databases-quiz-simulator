@@ -12,14 +12,17 @@ const UNTIMED_KEY = "adbquiz.untimed"; // "No time limit" choice for the Final e
 const missedKey = (mode) => (mode === "marathon" ? "adbquiz.marathon.missed" : `adbquiz.${mode}.missed`);
 const FINAL_MC = FINAL.filter((q) => q.type === "mc");
 const FINAL_OPEN = FINAL.filter((q) => q.type === "open");
+const ALL_MC = [...QUESTIONS.filter((q) => q.type === "mc"), ...FINAL_MC]; // Final boss: every module
 const LETTERS = "ABCD";
 // The final exam (Week 10) is 12 multiple choice + 3 written-response questions, 30 minutes, 30 marks, mostly
-// Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) are kept but not shown on the setup screen.
+// Modules 5-9 (Modules 1-4 only in the Final boss). The midterm modes (Modules 1-4) are kept but not shown on the setup screen.
 const MODES = {
-  final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, review: 2, open: 3, minutes: 30 },
+  final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, open: 3, minutes: 30 },
+  finalQuick: { bank: "final", title: "Quick quiz", detail: "6 multiple-choice questions from Modules 5–9, no timer", mc: 6, open: 0 },
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
   finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
   marathon: { bank: "final", title: "Multiple-choice marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: FINAL_MC },
+  boss: { bank: "final", title: "Final boss", detail: `All ${ALL_MC.length} multiple-choice questions from every module (1–9) in random order. The hardest test on the site.`, marathon: ALL_MC },
   marathonOpen: { bank: "final", title: "Written marathon", detail: `All ${FINAL_OPEN.length} written questions in random order, graded with the 6-point checklist. A question counts once it gets all 6 marks.`, marathon: FINAL_OPEN },
   real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
   quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
@@ -60,7 +63,7 @@ function renderSetup() {
       <div class="bar"><span style="width: ${pct}%"></span></div><span class="small">${pct}%</span></div>`;
   };
   const buttons = (bank) => Object.entries(MODES).filter(([, m]) => (m.bank ?? "mid") === bank).map(([k, m]) => `
-    <button class="mode ${k === "final" ? "featured" : ""} ${m.marathon ? "best" : ""}" data-mode="${k}">
+    <button class="mode ${k === "final" || k === "finalQuick" ? "featured" : ""} ${m.marathon ? "best" : ""}" data-mode="${k}">
       <strong>${m.title}${m.marathon ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
   const retryCards = Object.keys(MODES).filter((k) => MODES[k].marathon).map((k) => {
@@ -72,8 +75,7 @@ function renderSetup() {
   app.innerHTML = `
     <section class="card">
       <h2>Final exam practice · Modules 5–9</h2>
-      <p class="muted">The <strong>Final exam</strong> matches the real one: 12 multiple-choice questions (two of them
-      cumulative from Modules 1–4) and 3 written responses, a 30-minute countdown that submits by itself, and 30 marks
+      <p class="muted">The <strong>Final exam</strong> matches the real one: 12 multiple-choice questions and 3 written responses, a 30-minute countdown that submits by itself, and 30 marks
       (1 per multiple-choice question, 6 per written question, 1 per checklist point). Your first attempt includes the
       three sample questions the professor showed in class. Each attempt continues through the bank, so nothing repeats
       until you have done everything; an unfinished attempt gives the same questions next time.</p>
@@ -304,7 +306,7 @@ function renderResults() {
         </div>
         <div class="muted small">
           ${MODES[state.mode].title}${state.retry ? " · retry round" : ""}<br>
-          ${m ? `${m.total - m.ids.length} / ${m.total} ${state.mode === "marathon" ? "correct" : "with full marks"}` : `${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}`}<br>
+          ${m ? `${m.total - m.ids.length} / ${m.total} ${state.mode === "marathonOpen" ? "with full marks" : "correct"}` : `${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}`}<br>
           Time used: ${fmt(seconds)}${state.timeUp ? " (time ran out)" : ""}
         </div>
       </div>

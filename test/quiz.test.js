@@ -126,14 +126,14 @@ test("final bank: every written question is worth 6 marks and each module 5-9 is
   }
 });
 
-const FINAL_EXAM = { mcCount: 12, reviewCount: 2, openCount: 3 };
+const FINAL_EXAM = { mcCount: 12, openCount: 3 };
 
-test("final exam: 12 MC (10 from Modules 5-9, 2 from 1-4) + 3 written = 30 marks", () => {
+test("final exam: 12 MC from Modules 5-9 + 3 written = 30 marks", () => {
   const quiz = buildFinal(FINAL, QUESTIONS, FINAL_EXAM);
   assert.equal(new Set(quiz.map((it) => it.q.id)).size, 15);
   const mc = quiz.filter((it) => it.q.type === "mc");
   assert.equal(mc.length, 12);
-  assert.equal(mc.filter((it) => it.q.module <= 4).length, 2);
+  assert.ok(mc.every((it) => it.q.module >= 5));
   assert.ok(quiz.slice(12).every((it) => it.q.type === "open" && it.q.module >= 5));
   assert.equal(quiz.reduce((s, it) => s + it.marks, 0), 30);
 });
