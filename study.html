@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Advanced Databases Study Guide</title>
-  <meta name="description" content="Short, plain-English study guide for Advanced Databases (MCAI 510) Modules 1-9, with examples, exam traps, self-checks and final exam model answers.">
+  <meta name="description" content="Short, plain-English study guide for Advanced Databases (MCAI 510) final exam, Modules 5-9, with examples, exam traps, self-checks and final exam model answers.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
   <link rel="stylesheet" href="styles.css?v=20261202-2">
 </head>
 <body>
   <header class="site-header">
     <h1>Advanced Databases Study Guide</h1>
-    <p class="subtitle">MCAI 510 · Modules 1–9 · Final exam: Modules 5–9</p>
+    <p class="subtitle">MCAI 510 · Final exam · Modules 5–9</p>
     <nav class="site-nav" aria-label="Site">
       <a href="index.html">Practice quiz</a>
       <a href="study.html" aria-current="page">Study guide</a>
@@ -20,15 +20,15 @@
 
   <main class="guide">
     <section class="card">
-      <h2>The course in one table</h2>
+      <h2>The final exam in one table</h2>
       <p>The whole course answers one question: <strong>how do we store data so it stays correct, is fast to find, and fits the problem?</strong> Each module is one piece of the answer.</p>
       <div class="table-wrap"><table>
         <thead><tr><th>Module</th><th>Big question</th><th>Remember this</th></tr></thead>
         <tbody>
-          <tr><td><a href="#m1">1 · Concepts &amp; architectures</a></td><td>What is a DBMS and how is it organized?</td><td>Keep what users see separate from how data is stored.</td></tr>
-          <tr><td><a href="#m2">2 · Storage &amp; indexing</a></td><td>How is data stored and found quickly?</td><td>Disk is slow. Buffers and indexes avoid disk reads.</td></tr>
-          <tr><td><a href="#m3">3 · Specialized models</a></td><td>What if plain tables are not enough?</td><td>Match the model to the data: time, place, media, rules or levels.</td></tr>
-          <tr><td><a href="#m4">4 · Schema &amp; integrity</a></td><td>How do I design tables that stay correct?</td><td>Keys identify, constraints protect, transactions keep states valid.</td></tr>
+          <tr hidden><td><a href="#m1">1 · Concepts &amp; architectures</a></td><td>What is a DBMS and how is it organized?</td><td>Keep what users see separate from how data is stored.</td></tr>
+          <tr hidden><td><a href="#m2">2 · Storage &amp; indexing</a></td><td>How is data stored and found quickly?</td><td>Disk is slow. Buffers and indexes avoid disk reads.</td></tr>
+          <tr hidden><td><a href="#m3">3 · Specialized models</a></td><td>What if plain tables are not enough?</td><td>Match the model to the data: time, place, media, rules or levels.</td></tr>
+          <tr hidden><td><a href="#m4">4 · Schema &amp; integrity</a></td><td>How do I design tables that stay correct?</td><td>Keys identify, constraints protect, transactions keep states valid.</td></tr>
           <tr><td><a href="#m5">5 · SQL &amp; relational algebra</a></td><td>How do I ask the database a question?</td><td>SELECT columns, FROM tables, WHERE rows; join on keys.</td></tr>
           <tr><td><a href="#m6">6 · Query processing</a></td><td>How does the DBMS answer it fast?</td><td>Filter before you join; cost = block accesses.</td></tr>
           <tr><td><a href="#m7">7 · Big data &amp; streaming</a></td><td>What if one server isn't enough?</td><td>OLTP runs the business, OLAP analyses it; batch for schedules, stream for alerts.</td></tr>
@@ -36,12 +36,12 @@
           <tr><td><a href="#m9">9 · Transactions &amp; recovery</a></td><td>How does it stay correct with many users and crashes?</td><td>ACID; locks for isolation; the log to UNDO and REDO.</td></tr>
         </tbody>
       </table></div>
-      <p class="muted small">How to study: read one module, take a <a href="index.html">Quick quiz</a>, then re-read only what you missed. Use the <a href="#review">last-minute review</a> the day before the exam.</p>
+      <p class="muted small">How to study: read one module, take a <a href="index.html">Final: multiple choice</a> quiz, then re-read only what you missed. Use the <a href="#final-review">final exam review</a> the day before the exam.</p>
       <p><strong>Final exam (Week 10):</strong> 12 multiple choice + 3 written responses in 30 minutes, 30 marks, mostly Modules 5–9. Start at <a href="#m5">Module 5</a> and finish with the <a href="#final-review">final exam review</a>.</p>
     </section>
 
     <!-- ───────────────────────── Module 1 ───────────────────────── -->
-    <section class="card" id="m1">
+    <section class="card" id="m1" hidden>
       <h2>Module 1 · Concepts, architectures &amp; database types</h2>
       <p class="one-liner">A DBMS is the software that stores, protects and shares data. Its key design idea is to keep <strong>what users see</strong> separate from <strong>how data is stored</strong>.</p>
 
@@ -189,7 +189,7 @@
     </section>
 
     <!-- ───────────────────────── Module 2 ───────────────────────── -->
-    <section class="card" id="m2">
+    <section class="card" id="m2" hidden>
       <h2>Module 2 · Storage, buffers &amp; indexing</h2>
       <p class="one-liner">Disk is slow and memory is small. So the DBMS reads whole <strong>blocks</strong>, keeps useful ones in a memory <strong>buffer</strong>, and uses <strong>file organization</strong> and <strong>indexes</strong> to avoid reading data it doesn't need.</p>
 
@@ -288,7 +288,7 @@
     </section>
 
     <!-- ───────────────────────── Module 3 ───────────────────────── -->
-    <section class="card" id="m3">
+    <section class="card" id="m3" hidden>
       <h2>Module 3 · Specialized &amp; hierarchical data models</h2>
       <p class="one-liner">When data involves <strong>time, location, media content, rules or levels</strong>, a specialized model fits better than plain rows and columns. Choose by the data and the questions it must answer.</p>
 
@@ -394,7 +394,7 @@ lab_access(X) :- graduate_student(X), enrolled(X, advanced_databases).
     </section>
 
     <!-- ───────────────────────── Module 4 ───────────────────────── -->
-    <section class="card" id="m4">
+    <section class="card" id="m4" hidden>
       <h2>Module 4 · Schema design, integrity &amp; storage strategy</h2>
       <p class="one-liner">The schema is the blueprint. <strong>Keys</strong> identify each row, <strong>constraints</strong> keep values valid, and <strong>transactions</strong> move the database from one valid state to another.</p>
 
@@ -1007,7 +1007,7 @@ ORDER BY p.product_id;</code></pre></details>
     </section>
 
     <!-- ───────────────────────── Review ───────────────────────── -->
-    <section class="card" id="review">
+    <section class="card" id="review" hidden>
       <h2>Midterm last-minute review (Modules 1–4)</h2>
       <h3>Pairs that are easy to mix up</h3>
       <div class="table-wrap"><table>

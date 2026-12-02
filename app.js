@@ -14,7 +14,7 @@ const FINAL_MC = FINAL.filter((q) => q.type === "mc");
 const FINAL_OPEN = FINAL.filter((q) => q.type === "open");
 const LETTERS = "ABCD";
 // The final exam (Week 10) is 12 multiple choice + 3 written-response questions, 30 minutes, 30 marks, mostly
-// Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) stay for review.
+// Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) are kept but not shown on the setup screen.
 const MODES = {
   final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, review: 2, open: 3, minutes: 30 },
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
@@ -51,7 +51,7 @@ function save(key, value) {
 // ───────────── Mode picker ─────────────
 function renderSetup() {
   state = null;
-  const history = load(HISTORY_KEY, []);
+  const history = load(HISTORY_KEY, []).filter((h) => MODES[h.mode]?.bank === "final"); // midterm attempts hidden
   const seen = load(SEEN_KEY, {});
   const coverage = (bank) => {
     const n = bank.filter((q) => seen[q.id]).length;
@@ -86,11 +86,6 @@ function renderSetup() {
       </div>
       ${retryCards}
       ${coverage(FINAL)}
-    </section>
-    <section class="card">
-      <h2>Midterm review · Modules 1–4</h2>
-      <div class="modes">${buttons("mid")}</div>
-      ${coverage(QUESTIONS)}
     </section>
     ${history.length ? `
     <section class="card">
