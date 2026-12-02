@@ -2,7 +2,7 @@
 
 A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (Modules 5–9, with cumulative Modules 1–4 questions) and the earlier midterm quizzes (Modules 1–4). Questions are never picked at random: every attempt continues through the bank, is scored, and comes with explanations.
 
-**Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide (Modules 1–4):** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
+**Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide (Modules 1–9):** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
 
 ## Final exam (Week 10)
 
@@ -45,7 +45,7 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 
 ## Study guide
 
-`study.html` summarises all four modules in plain English: the idea in one sentence, the key terms in tables, worked examples from the in-class activities, exam traps, self-check questions, a last-minute review of pairs that are easy to mix up, and model answers for likely open questions.
+`study.html` summarises all nine modules in plain English (Modules 5–9 end with a final-exam review and model written answers): the idea in one sentence, the key terms in tables, worked examples from the in-class activities, exam traps, self-check questions, a last-minute review of pairs that are easy to mix up, and model answers for likely open questions.
 
 ## How a quiz works
 

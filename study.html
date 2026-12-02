@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Advanced Databases Study Guide</title>
-  <meta name="description" content="Short, plain-English study guide for Advanced Databases (MCAI 510) Modules 1-4, with examples, exam traps and self-checks.">
+  <meta name="description" content="Short, plain-English study guide for Advanced Databases (MCAI 510) Modules 1-9, with examples, exam traps, self-checks and final exam model answers.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261202-2">
 </head>
 <body>
   <header class="site-header">
     <h1>Advanced Databases Study Guide</h1>
-    <p class="subtitle">MCAI 510 · Modules 1–4</p>
+    <p class="subtitle">MCAI 510 · Modules 1–9 · Final exam: Modules 5–9</p>
     <nav class="site-nav" aria-label="Site">
       <a href="index.html">Practice quiz</a>
       <a href="study.html" aria-current="page">Study guide</a>
@@ -29,9 +29,15 @@
           <tr><td><a href="#m2">2 · Storage &amp; indexing</a></td><td>How is data stored and found quickly?</td><td>Disk is slow. Buffers and indexes avoid disk reads.</td></tr>
           <tr><td><a href="#m3">3 · Specialized models</a></td><td>What if plain tables are not enough?</td><td>Match the model to the data: time, place, media, rules or levels.</td></tr>
           <tr><td><a href="#m4">4 · Schema &amp; integrity</a></td><td>How do I design tables that stay correct?</td><td>Keys identify, constraints protect, transactions keep states valid.</td></tr>
+          <tr><td><a href="#m5">5 · SQL &amp; relational algebra</a></td><td>How do I ask the database a question?</td><td>SELECT columns, FROM tables, WHERE rows; join on keys.</td></tr>
+          <tr><td><a href="#m6">6 · Query processing</a></td><td>How does the DBMS answer it fast?</td><td>Filter before you join; cost = block accesses.</td></tr>
+          <tr><td><a href="#m7">7 · Big data &amp; streaming</a></td><td>What if one server isn't enough?</td><td>OLTP runs the business, OLAP analyses it; batch for schedules, stream for alerts.</td></tr>
+          <tr><td><a href="#m8">8 · Distributed &amp; security</a></td><td>How do I spread data and protect it?</td><td>Fragment, replicate, allocate; least privilege.</td></tr>
+          <tr><td><a href="#m9">9 · Transactions &amp; recovery</a></td><td>How does it stay correct with many users and crashes?</td><td>ACID; locks for isolation; the log to UNDO and REDO.</td></tr>
         </tbody>
       </table></div>
       <p class="muted small">How to study: read one module, take a <a href="index.html">Quick quiz</a>, then re-read only what you missed. Use the <a href="#review">last-minute review</a> the day before the exam.</p>
+      <p><strong>Final exam (Week 10):</strong> 12 multiple choice + 3 written responses in 30 minutes, 30 marks, mostly Modules 5–9. Start at <a href="#m5">Module 5</a> and finish with the <a href="#final-review">final exam review</a>.</p>
     </section>
 
     <!-- ───────────────────────── Module 1 ───────────────────────── -->
@@ -504,9 +510,505 @@ lab_access(X) :- graduate_student(X), enrolled(X, advanced_databases).
       <details><summary>Which delete option would erase the employees, courses and budget history of a deleted department?</summary><p>Cascade, which is why it's dangerous here.</p></details>
     </section>
 
+    <!-- ───────────────────────── Module 5 ───────────────────────── -->
+    <section class="card" id="m5">
+      <h2>Module 5 · SQL, relational algebra &amp; query expression</h2>
+      <p class="one-liner">A query turns a plain-language question into SQL. <strong>SELECT</strong> picks columns, <strong>FROM</strong> picks tables, <strong>WHERE</strong> picks rows. Relational algebra names the same ideas formally.</p>
+
+      <h3>5.1 The farmers_market database</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Table</th><th>Holds</th><th>Key columns</th></tr></thead>
+        <tbody>
+          <tr><td><code>customer</code></td><td>Customers</td><td>customer_id, customer_first_name, customer_last_name, customer_zip</td></tr>
+          <tr><td><code>product</code></td><td>Items sold</td><td>product_id, product_name, product_size, product_category_id, product_qty_type</td></tr>
+          <tr><td><code>product_category</code></td><td>Category names</td><td>product_category_id, product_category_name</td></tr>
+          <tr><td><code>vendor</code></td><td>Vendors</td><td>vendor_id, vendor_name, vendor_type, owner names</td></tr>
+          <tr><td><code>vendor_inventory</code></td><td>What vendors bring on each date</td><td>market_date, quantity, vendor_id, product_id, original_price</td></tr>
+          <tr><td><code>customer_purchases</code></td><td>Every purchase (the fact table)</td><td>product_id, vendor_id, market_date, customer_id, quantity, cost_to_customer_per_qty, transaction_time</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>farmers_market.product.product_name</code> = database · table · column. Multi-table queries use aliases (<code>p</code>, <code>pc</code>, <code>cp</code>) for readability.</p>
+
+      <h3>5.2 Clause by clause</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Clause</th><th>Job</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>SELECT</td><td>Columns or expressions to show</td><td><code>product_id, product_name</code></td></tr>
+          <tr><td>FROM</td><td>Table(s) the data comes from</td><td><code>farmers_market.product</code></td></tr>
+          <tr><td>WHERE</td><td>Keep only rows that meet a condition</td><td><code>product_category_id = 1</code></td></tr>
+          <tr><td>ORDER BY</td><td>Sort the result (ASC default, DESC = largest/newest first)</td><td><code>ORDER BY purchase_total DESC</code></td></tr>
+          <tr><td>LIMIT</td><td>Show only n rows</td><td><code>LIMIT 4</code></td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>LIKE</strong> matches text patterns: <code>'%Peppers%'</code> = contains, <code>'Peppers%'</code> = starts with, <code>'%Peppers'</code> = ends with.</li>
+        <li><strong>Calculated column</strong>: <code>ROUND(quantity * cost_to_customer_per_qty, 2) AS purchase_total</code>. It exists only in the result; ROUND does not change stored data.</li>
+        <li><strong>NULL</strong> = missing or unknown, not zero and not an empty string.</li>
+        <li>Rows have no built-in order, so use ORDER BY whenever you use LIMIT.</li>
+      </ul>
+
+      <h3>5.3 Joins</h3>
+      <pre><code>SELECT c.customer_first_name, c.customer_last_name, p.product_name,
+       ROUND(cp.quantity * cp.cost_to_customer_per_qty, 2) AS purchase_total
+FROM farmers_market.customer_purchases AS cp
+JOIN farmers_market.customer AS c ON cp.customer_id = c.customer_id
+JOIN farmers_market.product  AS p ON cp.product_id  = p.product_id
+ORDER BY purchase_total DESC
+LIMIT 4;</code></pre>
+      <ul>
+        <li>The <strong>ON</strong> clause says how the tables relate: a foreign key matches a primary key.</li>
+        <li><strong>INNER JOIN</strong> (plain JOIN): only rows that match in both tables.</li>
+        <li><strong>LEFT JOIN</strong>: every row of the left table; no match → NULL on the right side.</li>
+        <li>Forget the join condition → <strong>Cartesian product</strong>: every row × every row (4,221 purchases × 9 vendors = 37,989 rows).</li>
+      </ul>
+
+      <h3>5.4 UNION vs UNION ALL</h3>
+      <p>Both stack two result sets, so both SELECTs must return the <strong>same number of compatible columns</strong>. <strong>UNION</strong> removes duplicates (one row per product_id); <strong>UNION ALL</strong> keeps every occurrence.</p>
+
+      <h3>5.5 SQL ↔ relational algebra</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Algebra</th><th>Does</th><th>SQL</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Selection</strong></td><td>Picks rows</td><td>WHERE</td></tr>
+          <tr><td><strong>Projection</strong></td><td>Picks columns</td><td>the column list in SELECT</td></tr>
+          <tr><td><strong>Join</strong></td><td>Combines related rows</td><td>JOIN … ON</td></tr>
+          <tr><td><strong>Union</strong></td><td>Combines compatible result sets</td><td>UNION</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="trap"><strong>Exam traps.</strong>
+        <ul>
+          <li>Relational algebra's <em>selection</em> is SQL's WHERE, not SELECT. SQL's SELECT list is <em>projection</em>.</li>
+          <li><code>A AND B OR C</code> means <code>(A AND B) OR C</code>. Put parentheses around the OR pair.</li>
+          <li>UNION removes duplicates; UNION ALL keeps them.</li>
+          <li>Run a SELECT with the same WHERE before an UPDATE or DELETE to see which rows will change.</li>
+        </ul>
+      </div>
+
+      <h3>Check yourself</h3>
+      <details><summary>Which algebra operations does a JOIN with three listed columns and no WHERE use?</summary><p>Join and projection.</p></details>
+      <details><summary>A product with no purchases, LEFT JOIN from product to purchases: shown or not?</summary><p>Shown, with NULL in the purchase columns. An INNER JOIN would drop it.</p></details>
+      <details><summary>Why must both sides of a UNION return the same columns?</summary><p>The DBMS stacks one result under the other, so the rows must have the same shape.</p></details>
+    </section>
+
+    <!-- ───────────────────────── Module 6 ───────────────────────── -->
+    <section class="card" id="m6">
+      <h2>Module 6 · Query processing &amp; query optimization</h2>
+      <p class="one-liner">SQL is <strong>declarative</strong>: you say <em>what</em> you want and the DBMS decides <em>how</em>. The optimizer's main trick is to <strong>shrink the data before the expensive joins</strong>.</p>
+
+      <h3>6.1 Aggregation, GROUP BY and HAVING</h3>
+      <ul>
+        <li>Aggregates: <strong>COUNT, SUM, AVG, MIN, MAX</strong>. GROUP BY makes one row per group, so it changes the grain of the result.</li>
+        <li>Every selected column that is not an aggregate must be in GROUP BY.</li>
+        <li><strong>WHERE</strong> filters rows <em>before</em> grouping. <strong>HAVING</strong> filters groups <em>after</em> aggregation. <code>WHERE SUM(...) &gt; 5000</code> is an error because SUM doesn't exist yet.</li>
+        <li>The course repeats the aggregate in HAVING (<code>HAVING SUM(...) &gt; 1000</code>) because the alias isn't available when HAVING runs.</li>
+      </ul>
+      <pre><code>SELECT product_id,
+       ROUND(SUM(quantity * cost_to_customer_per_qty), 2) AS total_sales
+FROM farmers_market.customer_purchases
+WHERE vendor_id = 7                                   -- row condition → WHERE
+GROUP BY product_id
+HAVING SUM(quantity * cost_to_customer_per_qty) > 1000;  -- aggregate condition → HAVING</code></pre>
+
+      <h3>6.2 Intersection and set difference</h3>
+      <ul>
+        <li><strong>Intersection</strong> (purchased products): <code>product JOIN customer_purchases</code> with <code>SELECT DISTINCT</code>, so a product bought many times appears once. Result: 8 of 23.</li>
+        <li><strong>Set difference</strong> (never purchased): MySQL has no EXCEPT, so use a correlated <code>WHERE NOT EXISTS (SELECT 1 FROM customer_purchases AS cp WHERE cp.product_id = p.product_id)</code>. Result: 15 of 23.</li>
+      </ul>
+
+      <h3>6.3 The query-processing pipeline</h3>
+      <div class="flow">
+        <div class="step"><strong>Scan · parse · validate</strong><span>Tokens, grammar, do the tables and columns exist?</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Optimizer</strong><span>Finds a <em>good</em> plan efficiently, not necessarily the absolute best</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Code generator</strong><span>Turns the plan into executable instructions</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Runtime processor</strong><span>Runs it and returns the result</span></div>
+      </div>
+      <p>A <strong>query tree</strong> has base tables as leaves and operations as internal nodes; it runs bottom-up.</p>
+
+      <h3>6.4 The six heuristic rules</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Rule</th><th>In plain words</th></tr></thead>
+        <tbody>
+          <tr><td>1 · Break up conjunctive selections</td><td>Split <code>A AND B</code> so each filter can move on its own</td></tr>
+          <tr><td>2 · Push selections down</td><td>Filter each table <strong>before</strong> any join (HAVING vendor 7 → WHERE vendor 7)</td></tr>
+          <tr><td>3 · Rearrange leaf nodes</td><td>Process the most restrictive table (loses most rows) first</td></tr>
+          <tr><td>4 · Cartesian products → joins</td><td>Always give a join condition</td></tr>
+          <tr><td>5 · Push projections down</td><td>Drop unneeded columns early, so rows are narrower</td></tr>
+          <tr><td>6 · Pipeline groups</td><td>Stream rows between steps without writing to disk</td></tr>
+        </tbody>
+      </table></div>
+      <p>All six serve one goal: <strong>smaller intermediate results before expensive operations</strong>. The result never changes.</p>
+
+      <h3>6.5 Join algorithms and cost</h3>
+      <p>Cost = <strong>block accesses</strong>. R = outer table, S = inner table, b = number of blocks.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Join</th><th>Idea</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>J1 · Nested-loop</td><td>Scan all of S for every block of R; put the smaller table outside</td><td>b<sub>R</sub> + b<sub>R</sub> × b<sub>S</sub></td></tr>
+          <tr><td>J2 · Index nested-loop</td><td>Probe an index on S's join column</td><td>b<sub>R</sub> + |R| × (x<sub>B</sub> + 1)</td></tr>
+          <tr><td>J3 · Sort-merge</td><td>Both sorted on the join column, scan side by side</td><td>b<sub>R</sub> + b<sub>S</sub> (if already sorted)</td></tr>
+          <tr><td>J4 · Partition-hash</td><td>Same hash on both, compare only matching buckets; large unsorted equality joins</td><td>8,539 vs 30,500 for J1 in the example</td></tr>
+        </tbody>
+      </table></div>
+      <div class="example"><strong>In-class example.</strong> Before filtering: 422 + 422 × 1 = <strong>844</strong>. After WHERE vendor_id = 7: 182 + 182 × 1 = <strong>364</strong>. Saving 480 blocks, about 57%. Whole query: ~2,954 → ~1,274 block accesses (~2.3×).</div>
+      <ul>
+        <li><strong>Selectivity</strong> = matching rows / total rows. Vendor 7: 1,814 / 4,221 = 0.43, not very selective, so the gain is modest.</li>
+        <li>EXPLAIN <code>type = ALL</code> = full table scan; <code>type = ref</code> = found through an index.</li>
+        <li>Activity 4 plan order: scan → select vendor 7 → join → group → aggregate → project → sort (sort last, on the small result).</li>
+      </ul>
+
+      <div class="trap"><strong>Exam traps.</strong>
+        <ul>
+          <li>A non-aggregate condition in HAVING gives the right answer but is slow; move it to WHERE (Rule 2).</li>
+          <li>The validator, not the parser, checks that tables and columns exist.</li>
+          <li>The optimizer finds a good plan, not the guaranteed best one.</li>
+          <li>Nested-loop: the smaller table goes outside (13 + 13 × 2,000 = 26,013 beats 28,000).</li>
+        </ul>
+      </div>
+
+      <h3>Check yourself</h3>
+      <details><summary>"Only vendor 7, only products with sales &gt; $1,000." Which clause gets which condition?</summary><p>vendor_id = 7 in WHERE (a row value); SUM(...) &gt; 1000 in HAVING (exists only after grouping).</p></details>
+      <details><summary>What does NOT EXISTS express?</summary><p>Set difference: rows with no match in the other table.</p></details>
+      <details><summary>Which rule says "drop unneeded columns early"?</summary><p>Rule 5, push projections down.</p></details>
+    </section>
+
+    <!-- ───────────────────────── Module 7 ───────────────────────── -->
+    <section class="card" id="m7">
+      <h2>Module 7 · Big data, pipelines, batch &amp; stream processing</h2>
+      <p class="one-liner">When data outgrows one server, split the work: <strong>OLTP</strong> runs the live transactions, a <strong>pipeline</strong> moves and shapes the data, and <strong>OLAP</strong> answers the big analytical questions, in batch or as a stream.</p>
+
+      <h3>7.1 The five Vs</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>V</th><th>Meaning</th><th>Clue in a question</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Volume</strong></td><td>How much data</td><td>Terabytes, petabytes</td></tr>
+          <tr><td><strong>Velocity</strong></td><td>How fast it arrives</td><td>Clickstreams, sensors, payments arriving continuously</td></tr>
+          <tr><td><strong>Variety</strong></td><td>How many forms</td><td>Tables + JSON + emails + images</td></tr>
+          <tr><td><strong>Veracity</strong></td><td>How trustworthy</td><td>Duplicates, missing values, inconsistent formats</td></tr>
+          <tr><td><strong>Value</strong></td><td>How useful for decisions</td><td>"What decision does this support?"</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>7.2 OLTP vs OLAP</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>OLTP</th><th>OLAP</th></tr></thead>
+        <tbody>
+          <tr><td>Job</td><td>Day-to-day transactions: one purchase, one customer</td><td>Analysis over lots of history</td></tr>
+          <tr><td>Storage</td><td>Row-oriented, indexes on keys</td><td>Column-oriented (columnar) or pre-aggregated tables</td></tr>
+          <tr><td>Optimized for</td><td>INSERT/UPDATE/DELETE, many users, low latency</td><td>SELECT with GROUP BY, high throughput</td></tr>
+          <tr><td>Example</td><td>Customer 14's purchases today</td><td>Five years of revenue by vendor and category</td></tr>
+        </tbody>
+      </table></div>
+      <p>Both use SQL; SQL is the interface, not the storage engine. Long OLAP scans would slow down the OLTP system, so organizations keep both.</p>
+
+      <h3>7.3 Pipelines</h3>
+      <p><strong>ETL</strong> transforms before loading; <strong>ELT</strong> loads raw data first and transforms it in the destination (modern cloud warehouses).</p>
+      <div class="flow">
+        <div class="step"><strong>1 Ingestion</strong><span>Files, APIs, streams</span></div>
+        <div class="step"><strong>2 Storage</strong><span>Raw staging copy</span></div>
+        <div class="step"><strong>3 Cleaning</strong><span>Missing, duplicates, formats (slowest)</span></div>
+        <div class="step"><strong>4 Transformation</strong><span>Joins, derived fields</span></div>
+        <div class="step"><strong>5 Integration</strong><span>Combine sources (weather)</span></div>
+        <div class="step"><strong>6 Metrics</strong><span>Revenue per vendor</span></div>
+        <div class="step"><strong>7 Serving</strong><span>Dashboards, reports</span></div>
+        <div class="step"><strong>8 Monitoring</strong><span>Freshness, row counts, quality</span></div>
+      </div>
+      <p><strong>vendor_sales_summary</strong>: grain = one row per <code>market_date, vendor_id, product_category_id</code> (also the primary key), with total_quantity, total_revenue and transaction_count. Dashboards read these summary rows instead of joining 4,221 raw purchases every time. Quality check: source revenue total = transformed revenue total.</p>
+
+      <h3>7.4 Hadoop, Spark, Databricks</h3>
+      <ul>
+        <li><strong>HDFS</strong> = distributed storage; <strong>MapReduce</strong> = original parallel processing. <strong>Spark</strong> replaced MapReduce with in-memory processing. <strong>Databricks</strong> runs it in the cloud.</li>
+        <li>A <strong>PySpark DataFrame</strong> is a distributed table split across machines. Same code for 4,221 or 4 billion rows: add nodes (horizontal scaling).</li>
+        <li>A <strong>Delta table</strong> is a versioned, transactional (ACID) table you can query with SQL or PySpark.</li>
+        <li>PySpark = SQL logic: <code>.join</code> = JOIN, <code>.withColumn</code> = calculated column, <code>.groupBy().agg()</code> = GROUP BY + aggregate, <code>.orderBy(desc)</code> = ORDER BY DESC.</li>
+      </ul>
+
+      <h3>7.5 Streaming</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Event</td><td>One record of something that happened (one payment)</td></tr>
+          <tr><td>Stream</td><td>Continuous, unbounded sequence of events</td></tr>
+          <tr><td>Window</td><td>Bounded slice for computing, e.g. the last 5 minutes</td></tr>
+          <tr><td>Watermark</td><td>How late an event can arrive and still count</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>spark.read</code> = batch, read once. <code>spark.readStream</code> = keeps reading new data. Batch prioritizes <strong>throughput</strong> on a schedule; stream prioritizes <strong>latency</strong>. Most organizations run both.</p>
+      <div class="example"><strong>B01 failures at 10:01, 10:03, 10:04:30</strong> → all inside the 10:00–10:05 window → count 3 → alert fires. Steps: filter failed → event time → 5-minute window → group by booth + window → count → keep ≥ 3 → watermark for late events.</div>
+
+      <h3>7.6 Scalability principles</h3>
+      <ul>
+        <li><strong>Partitioning</strong>: <code>.partitionBy("market_date")</code>, so a date filter reads only that partition.</li>
+        <li><strong>Incremental processing</strong>: MERGE INTO updates only changed rows.</li>
+        <li><strong>Caching</strong>: <code>.cache()</code> a DataFrame used several times.</li>
+        <li><strong>Checkpointing</strong>: a failed stream resumes from its last processed batch.</li>
+        <li><strong>Monitoring</strong>: job logs and the Spark UI.</li>
+        <li>Biggest mistake: building for today's volume and adding scalability later.</li>
+      </ul>
+
+      <div class="trap"><strong>Exam traps.</strong>
+        <ul>
+          <li>Velocity is speed of arrival; veracity is quality.</li>
+          <li>OLAP = columnar, OLTP = row. Not the other way round.</li>
+          <li>Weekly report → batch. Immediate alert → stream. Monthly model → batch.</li>
+          <li>Cleaning is usually the most time-consuming pipeline stage.</li>
+        </ul>
+      </div>
+
+      <h3>Check yourself</h3>
+      <details><summary>Five years of revenue by vendor: OLTP or OLAP, row or column?</summary><p>OLAP with column-oriented storage or a pre-aggregated table.</p></details>
+      <details><summary>What is the grain of vendor_sales_summary?</summary><p>One row per market_date, vendor_id and product_category_id.</p></details>
+      <details><summary>What decides if a late payment event still counts?</summary><p>The watermark.</p></details>
+    </section>
+
+    <!-- ───────────────────────── Module 8 ───────────────────────── -->
+    <section class="card" id="m8">
+      <h2>Module 8 · Cloud, distributed, security &amp; parallel databases</h2>
+      <p class="one-liner">Spread the data for speed and availability, hide the spreading from users, and protect it: <strong>who can see what</strong> and <strong>keeping every copy correct</strong>.</p>
+
+      <h3>8.1 Four kinds of systems</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Type</th><th>Idea</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td>Centralized</td><td>One site</td><td>Simple, but a bottleneck for many regions</td></tr>
+          <tr><td>Distributed</td><td>Logically related data over a network</td><td>Local access and availability vs placement, replication, security</td></tr>
+          <tr><td>Cloud</td><td>Runs on cloud infrastructure (Supabase = managed PostgreSQL)</td><td>Easy scaling vs cost, access and encryption care</td></tr>
+          <tr><td>Parallel</td><td>Many processors split scans, joins, sorts</td><td>Speed vs coordination</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>8.2 Transparency, reliability, availability</h3>
+      <ul>
+        <li><strong>Location</strong> transparency: users don't know where data is. <strong>Naming</strong>: one name everywhere. <strong>Replication</strong>: copies are hidden. <strong>Fragmentation</strong>: the split is hidden.</li>
+        <li>Transparency costs overhead: the DDBMS tracks locations, rebuilds fragments and routes queries.</li>
+        <li><strong>Reliability</strong> = working correctly now; <strong>availability</strong> = usable over time (other sites keep going if one fails).</li>
+      </ul>
+
+      <h3>8.3 Fragmentation, replication, allocation</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Decision</th><th>Question it answers</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Horizontal fragmentation</strong> (sharding)</td><td>Split by rows</td><td>Purchase_West / Central / East: same columns, different rows</td></tr>
+          <tr><td><strong>Vertical fragmentation</strong></td><td>Split by columns; the <strong>primary key goes in each piece</strong></td><td>CustomerContact + CustomerPrivacy</td></tr>
+          <tr><td><strong>Replication</strong></td><td>Which copies exist (full, partial, none)</td><td>Better availability and reads, more update work</td></tr>
+          <tr><td><strong>Allocation</strong></td><td>Where pieces live</td><td>Regional data stays regional; small reference tables everywhere</td></tr>
+        </tbody>
+      </table></div>
+      <pre><code>CREATE VIEW enrollments_fall2025   AS SELECT * FROM enrollments WHERE term = 'Fall2025';
+CREATE VIEW enrollments_winter2026 AS SELECT * FROM enrollments WHERE term = 'Winter2026';
+SELECT * FROM enrollments_fall2025 UNION ALL SELECT * FROM enrollments_winter2026;  -- 6 + 2 = 8 rows</code></pre>
+
+      <h3>8.4 Scaling and parallel architectures</h3>
+      <ul>
+        <li><strong>Horizontal</strong> scaling = add nodes. <strong>Vertical</strong> scaling = a bigger node (CPU, memory).</li>
+        <li><strong>Shared memory</strong> (contention grows), <strong>shared disk</strong> (disk/network bottleneck), <strong>shared nothing</strong> (own memory and disk, messages, the most common).</li>
+        <li>Distributed query stages: mapping → localization → global optimization (weighs network cost) → local optimization.</li>
+        <li><strong>Two-phase commit</strong>: every site votes; commit only if all say yes; one no → abort everywhere (atomicity across sites).</li>
+      </ul>
+
+      <h3>8.5 Security</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Goal</th><th>Protects against</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Confidentiality</strong></td><td>Unauthorized disclosure</td><td>Everyone can see payment data</td></tr>
+          <tr><td><strong>Integrity</strong></td><td>Unauthorized or wrong changes</td><td>A vendor changes another vendor's prices</td></tr>
+          <tr><td><strong>Availability</strong></td><td>Authorized users locked out</td><td>The system is down at market time</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>Authentication</strong> = who you are. <strong>Authorization</strong> = what you can do.</li>
+        <li>Privileges: SELECT, INSERT, UPDATE, DELETE, CREATE, <strong>GRANT OPTION</strong> (pass a privilege on).</li>
+        <li><strong>RBAC</strong>: privileges go to roles; <strong>row-level security</strong>: limit rows (Supabase RLS); <strong>encryption</strong> at rest and in transit; <strong>auditing</strong> logs access.</li>
+        <li><strong>Least privilege</strong>: only the access needed.</li>
+        <li>Distributed integrity: primary keys unique across shards; updates reach every replica (otherwise stale data).</li>
+      </ul>
+      <pre><code>GRANT SELECT ON student_gpa_summary TO data_analyst;
+REVOKE ALL ON students, enrollments FROM data_analyst;
+SET ROLE data_analyst;  SELECT * FROM students;   -- ERROR: permission denied
+RESET ROLE;</code></pre>
+
+      <h3>8.6 Relational vs document (Supabase vs MongoDB)</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>PostgreSQL (Supabase)</th><th>MongoDB (Atlas)</th></tr></thead>
+        <tbody>
+          <tr><td>Shape</td><td>Three normalized tables + foreign keys</td><td>One document per student, enrollments embedded</td></tr>
+          <tr><td>Combine</td><td>JOIN</td><td>$unwind</td></tr>
+          <tr><td>Group</td><td>GROUP BY</td><td>$group</td></tr>
+          <tr><td>Trade-off</td><td>Joins needed, nothing repeated</td><td>One read per student, but course names repeat in every copy</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="trap"><strong>Exam traps.</strong>
+        <ul>
+          <li>Horizontal = rows (sharding); vertical = columns (keep the PK in each piece).</li>
+          <li>Two-phase commit needs <em>every</em> yes; a majority is not enough.</li>
+          <li>GRANT gives, REVOKE takes away: <code>GRANT … TO role</code>, <code>REVOKE … FROM role</code>.</li>
+          <li>Reliability (correct now) ≠ availability (usable over time).</li>
+        </ul>
+      </div>
+
+      <h3>Check yourself</h3>
+      <details><summary>Sites A and B vote ready, C votes no. Outcome?</summary><p>Abort at all three sites; nothing is committed.</p></details>
+      <details><summary>Why use UNION ALL to rebuild horizontal fragments?</summary><p>The fragments split the rows, so stacking them returns all rows (6 + 2 = 8).</p></details>
+      <details><summary>A bug duplicates purchases: which security goal?</summary><p>Integrity.</p></details>
+    </section>
+
+    <!-- ───────────────────────── Module 9 ───────────────────────── -->
+    <section class="card" id="m9">
+      <h2>Module 9 · Transactions, concurrency, recovery &amp; main-memory databases</h2>
+      <p class="one-liner">Many users at once, failures at any time, and still correct: <strong>concurrency control</strong> keeps transactions from interfering, <strong>recovery</strong> uses the log to keep committed work and erase uncommitted work.</p>
+
+      <h3>9.1 ACID and transaction states</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Property</th><th>Means</th><th>Guarded by</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Atomicity</strong></td><td>All or nothing</td><td>Recovery (UNDO, ROLLBACK)</td></tr>
+          <tr><td><strong>Consistency</strong></td><td>Valid state → valid state (seat capacity)</td><td>Constraints + correct transactions</td></tr>
+          <tr><td><strong>Isolation</strong></td><td>Runs as if alone</td><td>Concurrency control</td></tr>
+          <tr><td><strong>Durability</strong></td><td>Committed changes survive failures</td><td>Write-ahead log, REDO</td></tr>
+        </tbody>
+      </table></div>
+      <div class="flow">
+        <div class="step"><strong>Active</strong><span>Running statements</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Partially committed</strong><span>Last statement done</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Committed</strong><span>Commit record on disk (commit point)</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><strong>Terminated</strong><span>Done. A failure → failed → rolled back → terminated</span></div>
+      </div>
+      <pre><code>BEGIN;
+UPDATE enrollments SET grade = 'A', grade_points = 4.0 WHERE enrollment_id = 1;
+INSERT INTO enrollments VALUES (9, 1003, 999, 'Fall2025', 'A', 4.0);  -- FK error
+ROLLBACK;   -- the UPDATE is undone too. Without a transaction, autocommit could keep it.</code></pre>
+
+      <h3>9.2 Concurrency problems</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Problem</th><th>What happens</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Lost update</strong></td><td>Two read the same value; the second write overwrites the first</td><td>T1 and T2 both read 1 seat, both write 0 → two students, one seat</td></tr>
+          <tr><td><strong>Dirty read</strong></td><td>Read an uncommitted value that is later rolled back</td><td>T2 reads T1's new grade, T1 rolls back</td></tr>
+          <tr><td><strong>Incorrect summary</strong></td><td>An aggregate mixes before- and after-update values</td><td>Summing seats during an update</td></tr>
+          <tr><td><strong>Unrepeatable read</strong></td><td>Same item read twice, two values</td><td>Another transaction committed in between</td></tr>
+        </tbody>
+      </table></div>
+      <p>A <strong>schedule</strong> is the actual interleaved order of operations. It is <strong>serializable</strong> if its effect equals some one-at-a-time order.</p>
+
+      <h3>9.3 Controlling concurrency</h3>
+      <ul>
+        <li><strong>Shared lock</strong>: many readers. <strong>Exclusive lock</strong>: one writer, everyone else waits (Session B waits for Session A's uncommitted UPDATE on row 8).</li>
+        <li><strong>2PL</strong>: a growing phase (acquire) then a shrinking phase (release), never acquire after releasing; guarantees serializability. <strong>Strict 2PL</strong>: exclusive locks held until commit or abort.</li>
+        <li><strong>Deadlock</strong> = a cycle in the wait-for graph (T1 holds Student 1001, wants Course 201; T2 the reverse). Prevent: lock in a consistent order. Recover: detect, pick a victim, roll back, retry.</li>
+        <li><strong>Timestamp ordering</strong> and <strong>MVCC</strong> (snapshot isolation): readers are not blocked by writers.</li>
+        <li>Lost-update fixes: <code>SELECT … FOR UPDATE</code>, serializable isolation, or a conditional update (<code>WHERE seats_remaining &gt; 0</code>).</li>
+        <li>Granularity: row locks = more concurrency; table locks = less overhead.</li>
+      </ul>
+
+      <h3>9.4 Failures and the log</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Failure</th><th>Lost</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>Transaction failure</td><td>One transaction</td><td>Roll back just that one</td></tr>
+          <tr><td>System crash</td><td>Memory (disk intact)</td><td>Replay the log: UNDO + REDO</td></tr>
+          <tr><td>Media failure</td><td>A disk</td><td>Backups</td></tr>
+          <tr><td>Catastrophic</td><td>Hardware, site</td><td>Off-site backup</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>WAL</strong>: the log record reaches disk <em>before</em> the change is permanent.</li>
+        <li><strong>UNDO</strong> = reverse uncommitted work with the <em>before image</em>. <strong>REDO</strong> = re-apply committed work with the <em>after image</em>.</li>
+        <li><strong>Checkpoint</strong> = everything before it is already on disk, so recovery starts there. Fuzzy checkpoints don't pause the system.</li>
+        <li><strong>Deferred update</strong> = nothing on disk before commit → NO-UNDO/REDO. <strong>Immediate update</strong> = may reach disk before commit → UNDO/REDO (common). <strong>Shadow paging</strong> avoids the log (single user). <strong>ARIES</strong> = WAL + analysis, redo, undo.</li>
+        <li>The log is backed up more often than the database because it is small.</li>
+      </ul>
+      <div class="example"><strong>The professor's sample (Q10).</strong> T1 committed before the checkpoint → <strong>ignore</strong> (already on disk). T2 committed after the checkpoint → <strong>REDO</strong> (may not be on disk). T3 never committed (immediate updates) → <strong>UNDO</strong>. Answer: <em>Ignore T1; REDO T2; UNDO T3; because …</em></div>
+
+      <h3>9.5 Main-memory databases</h3>
+      <ul>
+        <li>Keep data in RAM (Redis, SAP HANA, VoltDB): much lower latency, but RAM is lost on a crash, so durability needs a fast log, replication or battery-backed memory.</li>
+        <li>PostgreSQL <code>CREATE UNLOGGED TABLE</code> skips WAL (relpersistence <code>'u'</code>): fast, but empty after a crash. Permanent tables are <code>'p'</code>.</li>
+        <li>They lose their advantage once data no longer fits in RAM.</li>
+        <li>Leaderboard (rebuildable) → memory-first/unlogged. Account balances (authoritative) → WAL, checkpoints, backups.</li>
+      </ul>
+
+      <div class="trap"><strong>Exam traps.</strong>
+        <ul>
+          <li>Concurrency control protects <strong>isolation</strong>; recovery protects atomicity and durability.</li>
+          <li>Committed before the checkpoint = nothing to do; committed after = REDO; not committed = UNDO.</li>
+          <li>Deferred update never needs UNDO.</li>
+          <li>Strict 2PL releases exclusive locks only at commit/abort.</li>
+        </ul>
+      </div>
+
+      <h3>Check yourself</h3>
+      <details><summary>Two clerks read stock 10, each sells 1, both write 9. Which problem?</summary><p>Lost update; the right value is 8.</p></details>
+      <details><summary>Which log value does UNDO use?</summary><p>The before image (old value).</p></details>
+      <details><summary>Which recovery approach is NO-UNDO/REDO?</summary><p>Deferred update.</p></details>
+    </section>
+
+    <!-- ───────────────────────── Final exam review ───────────────────────── -->
+    <section class="card" id="final-review">
+      <h2>Final exam: last-minute review (Modules 5–9)</h2>
+      <h3>Pairs that are easy to mix up</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Pair</th><th>How to tell them apart</th></tr></thead>
+        <tbody>
+          <tr><td>Selection vs projection</td><td>Rows (WHERE) vs columns (SELECT list)</td></tr>
+          <tr><td>INNER vs LEFT JOIN</td><td>Only matches vs every left row (NULL if no match)</td></tr>
+          <tr><td>UNION vs UNION ALL</td><td>Removes duplicates vs keeps them</td></tr>
+          <tr><td>WHERE vs HAVING</td><td>Rows before grouping vs groups after aggregation</td></tr>
+          <tr><td>Intersection vs set difference</td><td>JOIN + DISTINCT vs NOT EXISTS</td></tr>
+          <tr><td>Push selections vs push projections</td><td>Fewer rows vs fewer columns</td></tr>
+          <tr><td>J1 / J2 / J3 / J4</td><td>Scan inner each time / index probe / both sorted / hash buckets</td></tr>
+          <tr><td>OLTP vs OLAP</td><td>Row, small transactions vs columnar, big aggregations</td></tr>
+          <tr><td>ETL vs ELT</td><td>Transform then load vs load then transform</td></tr>
+          <tr><td>Batch vs stream</td><td>Scheduled, throughput vs continuous, latency</td></tr>
+          <tr><td>Window vs watermark</td><td>Slice of time to compute on vs lateness limit</td></tr>
+          <tr><td>Horizontal vs vertical fragmentation</td><td>Rows vs columns (PK in each piece)</td></tr>
+          <tr><td>Horizontal vs vertical scaling</td><td>More nodes vs a bigger node</td></tr>
+          <tr><td>Authentication vs authorization</td><td>Who you are vs what you can do</td></tr>
+          <tr><td>Confidentiality vs integrity</td><td>Nobody sees it wrongly vs nobody changes it wrongly</td></tr>
+          <tr><td>Shared vs exclusive lock</td><td>Many readers vs one writer</td></tr>
+          <tr><td>2PL vs strict 2PL</td><td>Grow then shrink vs hold X-locks until commit</td></tr>
+          <tr><td>UNDO vs REDO</td><td>Uncommitted, before image vs committed, after image</td></tr>
+          <tr><td>Deferred vs immediate update</td><td>NO-UNDO/REDO vs UNDO/REDO</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>How written answers are marked</h3>
+      <p>The professor's written questions give a <strong>Required response</strong> and an <strong>Answer format</strong>, and are marked with a checklist of 1-mark elements. Follow the format exactly (one SQL block, or one sentence), name every item asked for, and add the short "because".</p>
+
+      <h3>Model answers for likely written questions</h3>
+      <details><summary>Recovery with a checkpoint (professor's sample)</summary><p>Ignore T1; REDO T2; UNDO T3; because the checkpoint confirms T1 is safely on disk, T2 committed after the checkpoint so its changes must be redone from the log, and T3 was uncommitted at the crash so its immediate updates must be undone.</p></details>
+      <details><summary>Read-only role on a view (professor's sample)</summary><pre><code>GRANT SELECT ON student_gpa_summary TO data_analyst;
+REVOKE ALL ON students, enrollments FROM data_analyst;</code></pre></details>
+      <details><summary>Four largest purchases with names (professor's sample)</summary><pre><code>SELECT c.customer_first_name, c.customer_last_name, p.product_name,
+       ROUND(cp.quantity * cp.cost_to_customer_per_qty, 2) AS purchase_total
+FROM farmers_market.customer_purchases AS cp
+JOIN farmers_market.customer AS c ON cp.customer_id = c.customer_id
+JOIN farmers_market.product AS p ON cp.product_id = p.product_id
+ORDER BY purchase_total DESC
+LIMIT 4;</code></pre></details>
+      <details><summary>Products never purchased</summary><pre><code>SELECT p.product_id, p.product_name
+FROM farmers_market.product AS p
+WHERE NOT EXISTS (
+  SELECT 1 FROM farmers_market.customer_purchases AS cp
+  WHERE cp.product_id = p.product_id
+)
+ORDER BY p.product_id;</code></pre></details>
+      <details><summary>Rewrite HAVING v.vendor_id = 7</summary><p>Move it to WHERE cp.vendor_id = 7 so it runs before the joins (Rule 2, push selections down). About 1,814 rows instead of 4,221 enter the joins, the cost drops from about 2,954 to 1,274 block accesses, and the result is identical. HAVING stays only for aggregate conditions.</p></details>
+      <details><summary>Lost update on the last seat</summary><p>It is a lost update: both transactions read 1 and write 0, so two students get one seat and one write overwrites the other. Lock the row with SELECT … FOR UPDATE (or use serializable isolation or a conditional update), so the second transaction waits and sees 0.</p></details>
+      <details><summary>Deadlock between Student 1001 and Course 201</summary><p>T1 waits for T2 and T2 waits for T1, a cycle in the wait-for graph, so it is a deadlock. Prevent it by locking resources in the same order; recover by choosing a victim, rolling it back and retrying.</p></details>
+      <details><summary>Batch or stream for three workloads</summary><p>Weekly vendor report: batch, weekly. Payment-failure alerts: Structured Streaming with a five-minute window. Seasonal-demand model: monthly batch with external data. The platform uses both.</p></details>
+      <details><summary>Two-phase commit when one site votes no</summary><p>The coordinator aborts the transaction at every site, so nothing is committed anywhere. Commit requires all sites to vote yes, which keeps the distributed transaction atomic.</p></details>
+    </section>
+
     <!-- ───────────────────────── Review ───────────────────────── -->
     <section class="card" id="review">
-      <h2>Last-minute review</h2>
+      <h2>Midterm last-minute review (Modules 1–4)</h2>
       <h3>Pairs that are easy to mix up</h3>
       <div class="table-wrap"><table>
         <thead><tr><th>Pair</th><th>How to tell them apart</th></tr></thead>
@@ -548,6 +1050,6 @@ lab_access(X) :- graduate_student(X), enrolled(X, advanced_databases).
       <details><summary>The three meanings of NULL</summary><p>Unknown (a phone number not provided), not applicable (Visa_Status for a domestic student) and not yet assigned (Advisor_ID before assignment). NULL alone doesn't say which, so it is ambiguous.</p></details>
     </section>
   </main>
-  <footer class="site-footer">Study aid, not official course material. Based on the Module 1–4 readings and in-class activities. <a href="index.html">Test yourself with the practice quiz →</a></footer>
+  <footer class="site-footer">Study aid, not official course material. Based on the Cascade readings and in-class activities for Modules 1–9. <a href="index.html">Test yourself with the practice quiz →</a></footer>
 </body>
 </html>
