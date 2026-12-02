@@ -67,6 +67,19 @@ function buildQuiz(bank, { mcCount, openCount, seen = {} }, rand = Math.random) 
   ];
 }
 
+// Final exam: MC from Modules 5-9 plus a few cumulative Modules 1-4 questions, then written questions in the
+// bank's walk order (the professor's samples come first). Marks follow the exam: 1 per MC question, 1 per
+// rubric point on a written question (6 each), so 12 MC + 3 written = 30 marks.
+function buildFinal(finalBank, reviewBank, { mcCount, reviewCount = 0, openCount, seen = {} }, rand = Math.random) {
+  const mc = (bank, n) => pickType(bank.filter((q) => q.type === "mc"), n, seen);
+  const written = nextUp(finalBank.filter((q) => q.type === "open"), seen).slice(0, openCount);
+  return [
+    ...[...mc(finalBank, mcCount - reviewCount), ...mc(reviewBank, reviewCount)].sort(theoryFirst)
+      .map((q) => ({ q, order: shuffle([0, 1, 2, 3], rand), choice: null, flagged: false, marks: 1 })),
+    ...written.map((q) => ({ q, text: "", points: q.keyPoints.map(() => false), flagged: false, marks: q.keyPoints.length })),
+  ];
+}
+
 // Pre-ticks the key points whose keywords appear in the answer; the student reviews and adjusts.
 function suggestPoints(question, text) {
   const t = ` ${text.toLowerCase()} `;
@@ -82,20 +95,24 @@ function itemScore(item) {
 
 function grade(items) {
   const groups = {};
-  const add = (key, s) => {
+  // Each item is worth `marks` (default 1), so a final-exam written question counts 6 times an MC question.
+  const add = (key, s, w) => {
     groups[key] ??= { earned: 0, total: 0 };
-    groups[key].earned += s;
-    groups[key].total += 1;
+    groups[key].earned += s * w;
+    groups[key].total += w;
   };
   let earned = 0;
+  let total = 0;
   for (const it of items) {
     const s = itemScore(it);
-    earned += s;
-    add(`Module ${it.q.module}`, s);
-    add(it.q.type === "mc" ? "Multiple choice" : "Open question", s);
-    add(it.q.kind === "code" ? "Scenario" : "Theory", s);
+    const w = it.marks ?? 1;
+    earned += s * w;
+    total += w;
+    add(`Module ${it.q.module}`, s, w);
+    add(it.q.type === "mc" ? "Multiple choice" : "Open question", s, w);
+    add(it.q.kind === "code" ? "Scenario" : "Theory", s, w);
   }
-  return { earned, total: items.length, percent: items.length ? Math.round((earned / items.length) * 100) : 0, groups };
+  return { earned, total, percent: total ? Math.round((earned / total) * 100) : 0, groups };
 }
 
-if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, nextUp, markDone, timesDone, suggestPoints, itemScore, grade, CODE_SHARE };
+if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, buildFinal, nextUp, markDone, timesDone, suggestPoints, itemScore, grade, CODE_SHARE };

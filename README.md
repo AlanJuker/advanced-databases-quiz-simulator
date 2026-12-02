@@ -1,14 +1,36 @@
 # Advanced Databases Quiz Simulator
 
-A practice quiz and study guide for **Advanced Databases (MCAI 510), Modules 1–4**. Pick one of three quiz types. Questions come from a bank of 204 and every quiz continues through it, never at random, every attempt is scored, and every question comes with an explanation.
+A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (Modules 5–9, with cumulative Modules 1–4 questions) and the earlier midterm quizzes (Modules 1–4). Questions are never picked at random: every attempt continues through the bank, is scored, and comes with explanations.
 
-**Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide:** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
+**Live:** https://alanjuker.github.io/advanced-databases-quiz-simulator/ · **Study guide (Modules 1–4):** https://alanjuker.github.io/advanced-databases-quiz-simulator/study.html
+
+## Final exam (Week 10)
 
 | Quiz | What you get |
 | --- | --- |
-| **Real quiz** | 12 multiple choice + 3 open questions, like the exam |
-| **Quick quiz** | 6 multiple-choice questions only |
-| **Open quiz** | 3 open questions only |
+| **Final exam** | 12 multiple choice (10 from Modules 5–9, 2 cumulative from 1–4) + 3 written responses, 30-minute countdown that submits by itself, 30 marks |
+| **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
+| **Final: written** | 3 written-response questions, no timer |
+
+- **Marks:** 1 per multiple-choice question and 6 per written question, 1 per checklist point, which adds up to the announced 30 marks. The 1/6 split is inferred from the professor's fast-grading checklists (1 mark per required element).
+- **Written questions** use the professor's format: a scenario, a *Required response* and an *Answer format* (one SQL block or one to three sentences). Your first final exam includes the three sample questions shown in class (recovery with a checkpoint, GRANT/REVOKE for `data_analyst`, the four largest farmers_market purchases), marked *Professor's sample*.
+- **Bank (`final-bank.js`):** 153 questions: 132 multiple choice and 21 written, from the Cascade readings and the Module 5, 6, 7 and 9 in-class activities.
+
+| Module | Topics |
+| --- | --- |
+| 5 · SQL & relational algebra | SELECT/FROM/WHERE, LIKE, calculated columns, ROUND, aliases, INNER vs LEFT JOIN, Cartesian products, UNION vs UNION ALL, selection/projection/join/union |
+| 6 · Query processing & optimization | GROUP BY, HAVING vs WHERE, NOT EXISTS, scanning/parsing/validation, heuristic rules 1–6, query trees, J1–J4 join costs, EXPLAIN, selectivity |
+| 7 · Big data & streaming | 5 Vs, OLTP vs OLAP, ETL/ELT, pipeline stages, pre-aggregated tables, Hadoop/Spark, PySpark, Delta tables, partitioning, windows and watermarks, batch vs stream |
+| 8 · Cloud, distributed & security | Transparency, fragmentation, replication, allocation, shared-nothing, two-phase commit, CIA, GRANT/REVOKE, RBAC, least privilege, RLS, Supabase vs MongoDB |
+| 9 · Transactions & recovery | ACID, transaction states, anomalies, serializability, 2PL and strict 2PL, deadlock, MVCC, WAL, UNDO/REDO, checkpoints, deferred vs immediate update, UNLOGGED tables, main-memory databases |
+
+## Midterm review (Modules 1–4)
+
+| Quiz | What you get |
+| --- | --- |
+| **Midterm quiz** | 12 multiple choice + 3 open questions |
+| **Midterm quick quiz** | 6 multiple-choice questions only |
+| **Midterm open quiz** | 3 open questions only |
 
 | Module | Topics |
 | --- | --- |
@@ -55,7 +77,8 @@ The tests check that the question bank is well formed, that each quiz type has t
 index.html        quiz page
 study.html        study guide
 styles.css        light/dark theme, responsive layout
-questions.js      question bank (edit here to add questions)
+questions.js      Modules 1-4 question bank
+final-bank.js     Modules 5-9 final exam bank
 quiz.js           pure logic: selection, shuffling, scoring
 app.js            UI: quiz picker → quiz → self-grading → results
 test/             node:test suite
@@ -79,7 +102,7 @@ Open questions use `type: "open"` with `modelAnswer` and `keyPoints: [{ text, ke
 
 ## Disclaimer
 
-This is an unofficial study aid. The questions are written from the Module 1–4 readings and in-class activities, and they are not the professor's actual exam.
+This is an unofficial study aid. The questions are written from the Cascade readings and in-class activities; apart from the three marked samples the professor showed in class, they are not the professor's actual exam.
 
 ## License
 

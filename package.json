@@ -1,7 +1,7 @@
 {
   "name": "advanced-databases-quiz-simulator",
   "version": "1.0.0",
-  "description": "Practice quiz simulator for Advanced Databases Modules 1-4 (12 multiple choice + 3 open questions).",
+  "description": "Final exam simulator for Advanced Databases (12 multiple choice + 3 written, 30 minutes), Modules 5-9 plus Modules 1-4 review.",
   "private": true,
   "license": "MIT",
   "scripts": {

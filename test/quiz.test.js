@@ -1,14 +1,15 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const QUESTIONS = require("../questions.js");
-const { buildQuiz, suggestPoints, itemScore, grade, markDone, timesDone } = require("../quiz.js");
+const FINAL = require("../final-bank.js");
+const { buildQuiz, buildFinal, suggestPoints, itemScore, grade, markDone, timesDone } = require("../quiz.js");
 
-test("question bank is well formed", () => {
+test("question banks are well formed", () => {
   const ids = new Set();
-  for (const q of QUESTIONS) {
+  for (const q of [...QUESTIONS, ...FINAL]) {
     assert.ok(!ids.has(q.id), `duplicate id ${q.id}`);
     ids.add(q.id);
-    assert.ok([1, 2, 3, 4].includes(q.module), q.id);
+    assert.ok((QUESTIONS.includes(q) ? [1, 2, 3, 4] : [5, 6, 7, 8, 9]).includes(q.module), q.id);
     assert.ok(["theory", "code"].includes(q.kind), q.id);
     assert.ok(q.prompt.length > 10, q.id);
     if (q.kind === "code") assert.ok(q.code, `${q.id} is a scenario question without a scenario`);
@@ -115,4 +116,53 @@ test("grade aggregates totals and groups", () => {
   assert.equal(g.groups["Module 1"].earned, 1);
   assert.equal(g.groups["Open question"].earned, 1 / openQ.keyPoints.length);
   assert.equal(g.percent, Math.round(((1 + 1 / openQ.keyPoints.length) / 2) * 100));
+});
+
+test("final bank: every written question is worth 6 marks and each module 5-9 is covered", () => {
+  for (const q of FINAL.filter((x) => x.type === "open")) assert.equal(q.keyPoints.length, 6, q.id);
+  for (const m of [5, 6, 7, 8, 9]) {
+    assert.ok(FINAL.filter((q) => q.module === m && q.type === "mc").length >= 20, `module ${m} MC`);
+    assert.ok(FINAL.filter((q) => q.module === m && q.type === "open").length >= 3, `module ${m} written`);
+  }
+});
+
+const FINAL_EXAM = { mcCount: 12, reviewCount: 2, openCount: 3 };
+
+test("final exam: 12 MC (10 from Modules 5-9, 2 from 1-4) + 3 written = 30 marks", () => {
+  const quiz = buildFinal(FINAL, QUESTIONS, FINAL_EXAM);
+  assert.equal(new Set(quiz.map((it) => it.q.id)).size, 15);
+  const mc = quiz.filter((it) => it.q.type === "mc");
+  assert.equal(mc.length, 12);
+  assert.equal(mc.filter((it) => it.q.module <= 4).length, 2);
+  assert.ok(quiz.slice(12).every((it) => it.q.type === "open" && it.q.module >= 5));
+  assert.equal(quiz.reduce((s, it) => s + it.marks, 0), 30);
+});
+
+test("the first final exam includes the professor's three sample questions", () => {
+  const written = buildFinal(FINAL, QUESTIONS, FINAL_EXAM).slice(12).map((it) => it.q);
+  assert.deepEqual(written.map((q) => q.sample), [true, true, true]);
+});
+
+test("final exams walk the bank without repeating and an unfinished one comes back", () => {
+  const ids = (seen) => buildFinal(FINAL, QUESTIONS, { ...FINAL_EXAM, seen }).map((it) => it.q.id);
+  assert.deepEqual(ids({}), ids({}));
+  let seen = {};
+  let prev = [];
+  for (let i = 0; i < 6; i++) {
+    const now = ids(seen);
+    assert.ok(!now.some((id) => prev.includes(id)), `exam ${i + 1} repeats the previous one`);
+    seen = markDone(seen, now, i + 1);
+    prev = now;
+  }
+});
+
+test("grade weighs items by marks", () => {
+  const [w] = buildFinal(FINAL, QUESTIONS, { mcCount: 0, openCount: 1 });
+  const [m] = buildFinal(FINAL, QUESTIONS, { mcCount: 1, openCount: 0 });
+  w.text = "answer";
+  w.points = [true, true, true, false, false, false];
+  m.choice = m.order.indexOf(m.q.answer);
+  const g = grade([m, w]);
+  assert.equal(g.total, 7);
+  assert.equal(g.earned, 4);
 });

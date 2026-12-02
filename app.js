@@ -1,4 +1,4 @@
-/* global QUESTIONS, buildQuiz, markDone, suggestPoints, itemScore, grade */
+/* global QUESTIONS, FINAL, buildQuiz, buildFinal, markDone, suggestPoints, itemScore, grade */
 // UI layer: renders the four screens (mode picker → quiz → self-grading → results) into #app.
 
 const app = document.getElementById("app");
@@ -6,11 +6,15 @@ const HISTORY_KEY = "adbquiz.history";
 const SEEN_KEY = "adbquiz.seen"; // question id → { n, at }: times completed and when, so quizzes walk the bank
 const PASS_MARK = 70;
 const LETTERS = "ABCD";
-// The real exam is 12 multiple choice + 3 open questions; the other two modes practise one part each.
+// The final exam (Week 10) is 12 multiple choice + 3 written-response questions, 30 minutes, 30 marks, mostly
+// Modules 5-9 with cumulative Modules 1-4 concepts. The midterm modes (Modules 1-4) stay for review.
 const MODES = {
-  real: { title: "Real quiz", detail: "12 multiple choice + 3 open questions, like the exam", mc: 12, open: 3 },
-  quick: { title: "Quick quiz", detail: "6 multiple-choice questions only", mc: 6, open: 0 },
-  open: { title: "Open quiz", detail: "3 open questions only", mc: 0, open: 3 },
+  final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, review: 2, open: 3, minutes: 30 },
+  finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
+  finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
+  real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
+  quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
+  open: { title: "Midterm open quiz", detail: "3 open questions from Modules 1–4", mc: 0, open: 3 },
 };
 
 let state = null; // { screen, mode, items, index, startedAt, finishedAt, timerId, saved }
@@ -40,26 +44,31 @@ function renderSetup() {
   state = null;
   const history = load(HISTORY_KEY, []);
   const seen = load(SEEN_KEY, {});
-  const seenCount = QUESTIONS.filter((q) => seen[q.id]).length;
-  const seenPct = Math.round((seenCount / QUESTIONS.length) * 100);
+  const coverage = (bank) => {
+    const n = bank.filter((q) => seen[q.id]).length;
+    const pct = Math.round((n / bank.length) * 100);
+    return `<div class="bar-row" style="margin-top: 16px"><span>Seen ${n} / ${bank.length}</span>
+      <div class="bar"><span style="width: ${pct}%"></span></div><span class="small">${pct}%</span></div>`;
+  };
+  const buttons = (bank) => Object.entries(MODES).filter(([, m]) => (m.bank ?? "mid") === bank).map(([k, m]) => `
+    <button class="mode ${k === "final" ? "featured" : ""}" data-mode="${k}">
+      <strong>${m.title}</strong><span class="muted small">${m.detail}</span>
+    </button>`).join("");
   app.innerHTML = `
     <section class="card">
-      <h2>Choose a quiz</h2>
-      <p class="muted">Questions cover Modules 1–4. Each quiz continues through the bank with questions you have not
-      done yet, so nothing repeats until you have done them all. A quiz counts once you submit it; if you leave one
-      unfinished, you get the same questions next time. You can move freely between questions. Open answers are graded
-      against a rubric after you submit.</p>
-      <div class="modes">
-        ${Object.entries(MODES).map(([k, m], i) => `
-          <button class="mode ${i === 0 ? "featured" : ""}" data-mode="${k}">
-            <strong>${m.title}</strong><span class="muted small">${m.detail}</span>
-          </button>`).join("")}
-      </div>
-      <div class="bar-row" style="margin-top: 16px">
-        <span>Seen ${seenCount} / ${QUESTIONS.length}</span>
-        <div class="bar"><span style="width: ${seenPct}%"></span></div>
-        <span class="small">${seenPct}%</span>
-      </div>
+      <h2>Final exam practice · Modules 5–9</h2>
+      <p class="muted">The <strong>Final exam</strong> matches the real one: 12 multiple-choice questions (two of them
+      cumulative from Modules 1–4) and 3 written responses, a 30-minute countdown that submits by itself, and 30 marks
+      (1 per multiple-choice question, 6 per written question, 1 per checklist point). Your first attempt includes the
+      three sample questions the professor showed in class. Each attempt continues through the bank, so nothing repeats
+      until you have done everything; an unfinished attempt gives the same questions next time.</p>
+      <div class="modes">${buttons("final")}</div>
+      ${coverage(FINAL)}
+    </section>
+    <section class="card">
+      <h2>Midterm review · Modules 1–4</h2>
+      <div class="modes">${buttons("mid")}</div>
+      ${coverage(QUESTIONS)}
     </section>
     ${history.length ? `
     <section class="card">
@@ -68,7 +77,7 @@ function renderSetup() {
         <thead><tr><th>Date</th><th>Quiz</th><th class="num">Questions</th><th class="num">Score</th></tr></thead>
         <tbody>${history.map((h) => `
           <tr><td>${esc(new Date(h.date).toLocaleString())}</td><td>${esc(MODES[h.mode]?.title ?? "")}</td>
-          <td class="num">${h.total}</td><td class="num">${h.percent}%</td></tr>`).join("")}
+          <td class="num">${h.count ?? h.total}</td><td class="num">${h.percent}%</td></tr>`).join("")}
         </tbody>
       </table>
     </section>` : ""}`;
@@ -76,12 +85,16 @@ function renderSetup() {
 
 function startQuiz(mode) {
   const m = MODES[mode];
+  const seen = load(SEEN_KEY, {});
   state = {
     screen: "quiz",
     mode,
-    items: buildQuiz(QUESTIONS, { mcCount: m.mc, openCount: m.open, seen: load(SEEN_KEY, {}) }),
+    items: m.bank === "final"
+      ? buildFinal(FINAL, QUESTIONS, { mcCount: m.mc, reviewCount: m.review, openCount: m.open, seen })
+      : buildQuiz(QUESTIONS, { mcCount: m.mc, openCount: m.open, seen }),
     index: 0,
     startedAt: Date.now(),
+    deadline: m.minutes ? Date.now() + m.minutes * 60000 : null,
     saved: false,
   };
   state.timerId = setInterval(tick, 1000);
@@ -89,11 +102,17 @@ function startQuiz(mode) {
 }
 
 // ───────────── Quiz ─────────────
-const timerText = () => `⏱ ${fmt(Math.floor((Date.now() - state.startedAt) / 1000))}`;
+const secondsLeft = () => Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+const timerText = () => (state.deadline
+  ? `⏱ ${fmt(secondsLeft())} left`
+  : `⏱ ${fmt(Math.floor((Date.now() - state.startedAt) / 1000))}`);
 
 function tick() {
+  if (state.deadline && secondsLeft() === 0) return submit(true); // time is up: submit as it stands, like the real exam
   const el = document.getElementById("timer");
-  if (el) el.textContent = timerText();
+  if (!el) return;
+  el.textContent = timerText();
+  el.classList.toggle("low", Boolean(state.deadline) && secondsLeft() <= 300);
 }
 
 function navClass(it, i) {
@@ -114,7 +133,7 @@ function renderQuestion() {
   app.innerHTML = `
     <div class="topbar">
       <strong>Question ${index + 1} of ${items.length}</strong>
-      <span class="timer" id="timer" role="timer">${timerText()}</span>
+      <span class="timer ${state.deadline && secondsLeft() <= 300 ? "low" : ""}" id="timer" role="timer">${timerText()}</span>
     </div>
     <div class="progress" aria-hidden="true"><span style="width: ${(items.filter(isAnswered).length / items.length) * 100}%"></span></div>
     <nav class="nav" aria-label="Question navigator">
@@ -124,8 +143,9 @@ function renderQuestion() {
     <section class="card">
       <div class="badges">
         <span class="badge">Module ${q.module}</span>
-        <span class="badge">${q.type === "mc" ? "Multiple choice" : "Open question"}</span>
+        <span class="badge">${q.type === "mc" ? "Multiple choice" : it.marks ? `Written response · ${it.marks} marks` : "Open question"}</span>
         ${q.kind === "code" ? '<span class="badge code">Scenario</span>' : ""}
+        ${q.sample ? '<span class="badge sample">Professor\'s sample</span>' : ""}
       </div>
       <p class="prompt" id="prompt">${esc(q.prompt)}</p>
       ${q.code ? `<pre><code>${esc(q.code)}</code></pre>` : ""}
@@ -135,7 +155,7 @@ function renderQuestion() {
               <label class="option"><input type="radio" name="opt" value="${i}" ${it.choice === i ? "checked" : ""}>
               <span class="letter">${LETTERS[i]}</span><span>${esc(q.options[orig])}</span></label>`).join("")}
           </div>`
-        : `<textarea id="open-answer" aria-labelledby="prompt" placeholder="Write your answer as you would in the exam…">${esc(it.text)}</textarea>`}
+        : `<textarea id="open-answer" aria-labelledby="prompt" spellcheck="false" placeholder="Write your answer as you would in the exam…">${esc(it.text)}</textarea>`}
     </section>
     <div class="row spread">
       <div class="row">
@@ -156,11 +176,12 @@ function go(i) {
   renderQuestion();
 }
 
-function submit() {
+function submit(timeUp = false) {
   const missing = state.items.filter((it) => !isAnswered(it)).length;
-  if (missing && !confirm(`You have ${missing} unanswered question${missing > 1 ? "s" : ""}. Submit anyway?`)) return;
+  if (!timeUp && missing && !confirm(`You have ${missing} unanswered question${missing > 1 ? "s" : ""}. Submit anyway?`)) return;
   clearInterval(state.timerId);
   state.finishedAt = Date.now();
+  state.timeUp = timeUp;
   // Recorded only on submit, so an unfinished quiz comes back with the same questions.
   save(SEEN_KEY, markDone(load(SEEN_KEY, {}), state.items.map((it) => it.q.id)));
   const open = state.items.filter((it) => it.q.type === "open" && it.text.trim());
@@ -193,8 +214,9 @@ function renderSelfGrade() {
     .join("");
   app.innerHTML = `
     <section class="card">
-      <h2>Grade your open answers</h2>
-      <p class="muted">Points were pre-ticked by keyword matching. Be honest: untick anything you did not really explain, and tick anything you covered in other words.</p>
+      <h2>Grade your ${state.items.some((it) => it.marks) ? "written" : "open"} answers</h2>
+      ${state.timeUp ? '<p class="verdict fail">Time is up: your answers were submitted as they stood.</p>' : ""}
+      <p class="muted">${state.items.some((it) => it.marks) ? "Each checklist point is worth 1 mark, like the professor's fast-grading checklist. " : ""}Points were pre-ticked by keyword matching. Be honest: untick anything you did not really explain, and tick anything you covered in other words.</p>
     </section>
     ${blocks}
     <div class="row"><button class="primary" data-act="results">See my results</button></div>`;
@@ -207,7 +229,7 @@ function renderResults() {
   const g = grade(state.items);
   const seconds = Math.round((state.finishedAt - state.startedAt) / 1000);
   if (!state.saved) {
-    save(HISTORY_KEY, [{ date: new Date().toISOString(), mode: state.mode, total: g.total, percent: g.percent }, ...load(HISTORY_KEY, [])].slice(0, 20));
+    save(HISTORY_KEY, [{ date: new Date().toISOString(), mode: state.mode, count: state.items.length, percent: g.percent }, ...load(HISTORY_KEY, [])].slice(0, 20));
     state.saved = true;
   }
   const pass = g.percent >= PASS_MARK;
@@ -220,8 +242,8 @@ function renderResults() {
         </div>
         <div class="muted small">
           ${MODES[state.mode].title}<br>
-          ${Math.round(g.earned * 10) / 10} / ${g.total} points<br>
-          Time used: ${fmt(seconds)}
+          ${Math.round(g.earned * 10) / 10} / ${g.total} ${state.items.some((it) => it.marks) ? "marks" : "points"}<br>
+          Time used: ${fmt(seconds)}${state.timeUp ? " (time ran out)" : ""}
         </div>
       </div>
       <h3>Breakdown</h3>
@@ -252,7 +274,8 @@ function reviewItem(it, i) {
     <div class="badges">
       <span class="badge">Q${i + 1}</span><span class="badge">Module ${q.module}</span>
       ${q.kind === "code" ? '<span class="badge code">Scenario</span>' : ""}
-      <span class="badge">${q.type === "mc" ? `${s} / 1` : `${Math.round(s * 100)}%`}</span>
+      ${q.sample ? '<span class="badge sample">Professor\'s sample</span>' : ""}
+      <span class="badge">${q.type === "mc" ? `${s} / 1` : it.marks ? `${Math.round(s * it.marks * 10) / 10} / ${it.marks} marks` : `${Math.round(s * 100)}%`}</span>
     </div>
     <p class="prompt">${esc(q.prompt)}</p>
     ${q.code ? `<pre><code>${esc(q.code)}</code></pre>` : ""}`;
