@@ -118,6 +118,11 @@ function renderSetup() {
 
 // ───────────── Path (path.html): G1-style exams per module, then the marathon ─────────────
 const onPath = app.dataset.page === "path";
+// Next stop on the path after the current exam: the following exam, then the marathon, then back to the path page.
+const nextStep = () => {
+  const i = PATH.findIndex((e) => e.id === state.mode);
+  return i < 0 ? null : PATH[i + 1]?.id ?? "marathon";
+};
 const home = () => (onPath ? renderPath() : renderSetup());
 
 function renderPath() {
@@ -328,7 +333,7 @@ function renderQuestion() {
   const it = items[index];
   const q = it.q;
   const last = index === items.length - 1;
-  const long = items.length > 15; // Marathon: a plain counter instead of a wall of navigator boxes
+  const long = items.length > 15 || Boolean(MODES[state.mode].path); // Marathon and Path: a plain counter, no navigator
   const feedback = state.instant && q.type === "mc" && it.choice !== null; // instant mode: answer locked, verdict shown
   app.innerHTML = `
     <div class="topbar">
@@ -480,7 +485,7 @@ function renderResults() {
         </div>
       </div>
       ${state.retry ? `<p>This round you fixed <strong>${state.items.length - m.ids.length} of ${state.items.length}</strong>. Your Marathon score is now ${percent}%.</p>` : ""}
-      ${m ? (m.ids.length
+      ${m && !onPath ? (m.ids.length
         ? `<div class="retry-card"><strong>${m.ids.length} question${m.ids.length > 1 ? "s" : ""} still wrong. Give them another go?</strong>
             <span class="muted small">Only those questions, in a new order. Your Marathon score updates with what you fix.</span>
             <button class="primary" data-act="retry-missed" data-marathon="${state.mode}">Retry the ${m.ids.length} I got wrong</button></div>`
@@ -493,8 +498,9 @@ function renderResults() {
         }).join("")}
       </div>
       <div class="row" style="margin-top: 18px">
-        <button class="primary" data-act="retake">New ${esc(MODES[state.mode].title.toLowerCase())}</button>
-        <button data-act="setup">${onPath ? "Back to path" : "Choose another quiz"}</button>
+        ${onPath ? `<button class="primary" data-act="continue">Continue${nextStep() ? ` · ${esc(MODES[nextStep()].title)}` : ""}</button>` // Path: on to the next exam
+          : `<button class="primary" data-act="retake">New ${esc(MODES[state.mode].title.toLowerCase())}</button>
+        <button data-act="setup">Choose another quiz</button>`}
       </div>
     </section>
     <div class="row spread">
@@ -557,6 +563,7 @@ app.addEventListener("click", (e) => {
   }
   else if (act === "setup") home();
   else if (act === "tour") startTour();
+  else if (act === "continue") (nextStep() ? startQuiz(nextStep()) : home());
   else if (act === "clear-history" && confirm("Delete all saved attempts?")) {
     save(HISTORY_KEY, []);
     renderSetup();
