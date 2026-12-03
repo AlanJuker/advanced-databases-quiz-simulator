@@ -246,3 +246,5 @@ figure { margin: 12px 0; }
 .personalize[open] summary { margin-bottom: 4px; }
 .pill { background: var(--accent); }
 .pill.good { background: var(--good); }
+.modes .mode.boss { border: 2px solid var(--bad); }
+.pill.bad { background: var(--bad); }

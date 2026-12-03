@@ -65,8 +65,8 @@ function renderSetup() {
   // Only six choices are shown: three quizzes, then the three marathons. finalMc and the midterm modes stay
   // defined so old attempts still have a title.
   const buttons = (keys) => keys.map((k) => [k, MODES[k]]).map(([k, m]) => `
-    <button class="mode ${k === "finalQuick" ? "featured" : ""} ${m.marathon && k !== "boss" ? "best" : ""}" data-mode="${k}">
-      <strong>${m.title}${k === "finalQuick" ? ' <span class="pill">Default</span>' : ""}${m.marathon && k !== "boss" ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
+    <button class="mode ${k === "finalQuick" ? "featured" : ""} ${m.marathon && k !== "boss" ? "best" : ""} ${k === "boss" ? "boss" : ""}" data-mode="${k}">
+      <strong>${m.title}${k === "finalQuick" ? ' <span class="pill">Default</span>' : ""}${m.marathon && k !== "boss" ? ' <span class="pill good">Exam-ready check</span>' : ""}${k === "boss" ? ' <span class="pill bad">Hardest</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
   const retryCards = Object.keys(MODES).filter((k) => MODES[k].marathon).map((k) => {
     const missed = load(missedKey(k), { ids: [] });
