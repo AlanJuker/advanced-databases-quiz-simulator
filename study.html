@@ -6,7 +6,7 @@
   <title>Advanced Databases Study Guide</title>
   <meta name="description" content="Short, plain-English study guide for Advanced Databases (MCAI 510) final exam, Modules 5-9, with examples, exam traps, self-checks and final exam model answers.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
-  <link rel="stylesheet" href="styles.css?v=20261203-1">
+  <link rel="stylesheet" href="styles.css?v=20261203-2">
 </head>
 <body>
   <header class="site-header">
@@ -655,6 +655,9 @@ HAVING SUM(quantity * cost_to_customer_per_qty) > 1000;  -- aggregate condition 
           <tr><td>J4 · Partition-hash</td><td>Same hash on both, compare only matching buckets; large unsorted equality joins</td><td>8,539 vs 30,500 for J1 in the example</td></tr>
         </tbody>
       </table></div>
+      <h3>See the four joins in action</h3>
+      <p>The same 6 purchases are joined to the same 5 customers with each method. Press <strong>Play</strong> (or Next) and watch the grid: every filled cell is one comparison the DBMS had to make.</p>
+      <div id="join-demo" class="join-demo"></div>
       <div class="example"><strong>In-class example.</strong> Before filtering: 422 + 422 × 1 = <strong>844</strong>. After WHERE vendor_id = 7: 182 + 182 × 1 = <strong>364</strong>. Saving 480 blocks, about 57%. Whole query: ~2,954 → ~1,274 block accesses (~2.3×).</div>
       <ul>
         <li><strong>Selectivity</strong> = matching rows / total rows. Vendor 7: 1,814 / 4,221 = 0.43, not very selective, so the gain is modest.</li>
@@ -1052,6 +1055,7 @@ ORDER BY p.product_id;</code></pre></details>
       <details><summary>The three meanings of NULL</summary><p>Unknown (a phone number not provided), not applicable (Visa_Status for a domestic student) and not yet assigned (Advisor_ID before assignment). NULL alone doesn't say which, so it is ambiguous.</p></details>
     </section>
   </main>
+  <script src="joins.js?v=20261203-1"></script>
   <footer class="site-footer">Study aid, not official course material. Based on the Cascade readings and in-class activities for Modules 1–9. <a href="index.html">Test yourself with the practice quiz →</a></footer>
 </body>
 </html>
