@@ -288,9 +288,6 @@ figure { margin: 12px 0; }
 .path-exam.pass .path-mark { background: var(--good); border-color: var(--good); color: var(--surface); }
 .path-exam.fail { border-color: var(--bad); background: var(--bad-soft); }
 .path-exam.fail .path-mark { background: var(--bad); border-color: var(--bad); color: var(--surface); }
-.missed { border-top: 1px solid var(--border); padding: 10px 0; }
-.missed summary { cursor: pointer; }
-.missed .answer-line { margin-top: 8px; }
 
 /* Path tour: the page is frozen, one part is lit, a box explains it */
 html.touring { overflow: hidden; }

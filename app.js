@@ -15,7 +15,7 @@ const FINAL_OPEN = FINAL.filter((q) => q.type === "open");
 const ALL_MC = [...QUESTIONS.filter((q) => q.type === "mc"), ...FINAL_MC]; // Final boss: every module
 const LETTERS = "ABCD";
 const PATH_KEY = "adbquiz.path"; // path exam id → { percent, passed, date, tries }: latest result of each exam
-const WRONG_KEY = "adbquiz.wrong"; // question id → { w: times wrong, n: times answered }, multiple choice only
+const WRONG_KEY = "adbquiz.wrong"; // question id → { w: times wrong, n: times answered, last: latest try wrong }, MC only
 const PATH_VISITED_KEY = "adbquiz.pathVisited"; // set on the first Path visit; until then the tab says "New"
 const TOUR_KEY = "adbquiz.pathTour"; // set once the Path tour is finished or skipped
 const PATH = pathExams(FINAL);
@@ -34,7 +34,7 @@ const MODES = {
   real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
   quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
   open: { title: "Midterm open quiz", detail: "3 open questions from Modules 1–4", mc: 0, open: 3 },
-  mistakes: { bank: "final", title: "Most-missed questions", path: [] }, // filled in by renderPath
+  mistakes: { bank: "final", title: "Mistakes quiz", path: [] }, // filled in by renderPath
 };
 for (const e of PATH) MODES[e.id] = { bank: "final", title: `Module ${e.module} · Exam ${e.part}`, path: e.questions };
 
@@ -142,10 +142,10 @@ function renderPath() {
       <span><strong>${label}</strong><br><span class="muted small">${sub}${r ? ` · last ${r.percent}%` : ""}</span></span>
     </button>`;
   const wrong = load(WRONG_KEY, {});
-  const top = Object.entries(wrong).filter(([id, v]) => v.w > 0 && BY_ID.has(id))
-    .sort(([, a], [, b]) => b.w - a.w || b.w / b.n - a.w / a.n).slice(0, 10)
-    .map(([id, v]) => ({ q: BY_ID.get(id), ...v }));
-  MODES.mistakes.path = top.map((x) => x.q);
+  // Mistakes quiz: every question whose latest answer was wrong, most-missed first. Getting it right removes it.
+  const missed = Object.entries(wrong).filter(([id, v]) => (v.last ?? v.w > 0) && BY_ID.has(id))
+    .sort(([, a], [, b]) => b.w - a.w || b.w / b.n - a.w / a.n).map(([id]) => BY_ID.get(id));
+  MODES.mistakes.path = missed;
   app.innerHTML = `
     <section class="card path-hero">
       <h2>Your path to the final</h2>
@@ -176,16 +176,10 @@ function renderPath() {
       </li>
     </ol>
     <section class="card" id="missed">
-      <div class="row spread"><h2>Your most-missed questions</h2>
-        ${top.length ? `<button class="primary" data-mode="mistakes">Practice these ${top.length}</button>` : ""}</div>
-      ${top.length ? top.map((x) => `
-        <details class="missed">
-          <summary><span class="pill bad">✗ ${x.w}×</span> ${esc(x.q.prompt)} <span class="muted small">(Module ${x.q.module} · wrong ${x.w} of ${x.n})</span></summary>
-          ${x.q.code ? `<pre><code>${esc(x.q.code)}</code></pre>` : ""}
-          <div class="answer-line good">Correct answer: ${esc(x.q.options[x.q.answer])}</div>
-          <p class="explanation">${esc(x.q.explanation)}</p>
-        </details>`).join("")
-      : '<p class="muted">Nothing yet. Questions you get wrong in any quiz show up here, most-missed first.</p>'}
+      <h2>Your mistakes quiz</h2>
+      <p class="muted">Every question you got wrong, in any quiz, waits here until you answer it right.</p>
+      ${missed.length ? `<div class="path-exams">${tile("mistakes", "Mistakes quiz", `${missed.length} question${missed.length > 1 ? "s" : ""} to fix`, null)}</div>`
+        : '<p class="muted small">Nothing to fix yet.</p>'}
     </section>`;
   if (!load(TOUR_KEY, false)) startTour();
 }
@@ -196,7 +190,7 @@ const TOUR = [
   [".path-step", "Three exams per module", "Each module from 5 to 9 has 3 short multiple-choice exams with different questions. You need 70% to pass each one."],
   [".path-exam", "Start here", "Click an exam to begin. A green ✓ means you passed it, a red ✗ means you failed it. Retake any exam whenever you want: the latest try counts."],
   [".path-step:last-child", "The final marathon", "After the modules, the marathon asks all 132 questions at once. Passing it adds the last 10%."],
-  ["#missed", "Your weak spots", "Every question you get wrong, in any quiz, is collected here, most-missed first, so you can practice them."],
+  ["#missed", "Your weak spots", "Every question you get wrong, in any quiz, lands in this quiz. Answer it right and it leaves the quiz."],
 ];
 
 function startTour(step = 0) {
@@ -444,7 +438,7 @@ function renderResults() {
     const wrong = load(WRONG_KEY, {});
     for (const it of state.items.filter((x) => x.q.type === "mc")) {
       const w = wrong[it.q.id] ?? { w: 0, n: 0 };
-      wrong[it.q.id] = { w: w.w + (itemScore(it) < 1 ? 1 : 0), n: w.n + 1 };
+      wrong[it.q.id] = { w: w.w + (itemScore(it) < 1 ? 1 : 0), n: w.n + 1, last: itemScore(it) < 1 };
     }
     save(WRONG_KEY, wrong);
     if (state.mode.startsWith("path-")) {
