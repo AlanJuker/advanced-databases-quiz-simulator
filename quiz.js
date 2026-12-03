@@ -80,6 +80,31 @@ function buildFinal(finalBank, reviewBank, { mcCount, reviewCount = 0, openCount
   ];
 }
 
+// Path: each module's multiple-choice questions split into 3 exams in bank order, so the exams never share a
+// question. Sizes differ by at most one (e.g. 26 → 9, 9, 8).
+const PATH_MODULES = [5, 6, 7, 8, 9];
+function pathExams(bank) {
+  return PATH_MODULES.flatMap((module) => {
+    const mc = bank.filter((q) => q.module === module && q.type === "mc");
+    return [0, 1, 2].map((part) => ({
+      id: `path-${module}-${part + 1}`,
+      module,
+      part: part + 1,
+      questions: mc.slice(Math.round((mc.length * part) / 3), Math.round((mc.length * (part + 1)) / 3)),
+    }));
+  });
+}
+
+// Chance to pass, G1-style: every exam's latest result moves it. A pass adds 6 points, a fail takes away 3; the
+// final marathon is worth 10 (minus 5 if failed). 15 exams × 6 + 10 = 100. Clamped to 0–100.
+// ponytail: a points heuristic, not a statistical model.
+function passChance(results, examIds, marathon) {
+  let p = 0;
+  for (const id of examIds) if (results[id]) p += results[id].passed ? 6 : -3;
+  if (marathon) p += marathon.passed ? 10 : -5;
+  return Math.max(0, Math.min(100, p));
+}
+
 // Pre-ticks the key points whose keywords appear in the answer; the student reviews and adjusts.
 function suggestPoints(question, text) {
   const t = ` ${text.toLowerCase()} `;
@@ -115,4 +140,4 @@ function grade(items) {
   return { earned, total, percent: total ? Math.round((earned / total) * 100) : 0, groups };
 }
 
-if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, buildFinal, nextUp, markDone, timesDone, suggestPoints, itemScore, grade, CODE_SHARE };
+if (typeof module !== "undefined") module.exports = { shuffle, buildQuiz, buildFinal, pathExams, passChance, nextUp, markDone, timesDone, suggestPoints, itemScore, grade, CODE_SHARE };

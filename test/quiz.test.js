@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const QUESTIONS = require("../questions.js");
 const FINAL = require("../final-bank.js");
-const { buildQuiz, buildFinal, suggestPoints, itemScore, grade, markDone, timesDone } = require("../quiz.js");
+const { buildQuiz, buildFinal, pathExams, passChance, suggestPoints, itemScore, grade, markDone, timesDone } = require("../quiz.js");
 
 test("question banks are well formed", () => {
   const ids = new Set();
@@ -165,4 +165,22 @@ test("grade weighs items by marks", () => {
   const g = grade([m, w]);
   assert.equal(g.total, 7);
   assert.equal(g.earned, 4);
+});
+
+test("path: 3 exams per module 5-9 that split every MC question once", () => {
+  const exams = pathExams(FINAL);
+  assert.equal(exams.length, 15);
+  const ids = exams.flatMap((e) => e.questions.map((q) => q.id));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(ids.length, FINAL.filter((q) => q.type === "mc").length);
+  for (const e of exams) assert.ok(e.questions.length >= 6 && e.questions.every((q) => q.module === e.module), e.id);
+});
+
+test("pass chance: passes add, fails subtract, clamped to 0-100", () => {
+  const ids = pathExams(FINAL).map((e) => e.id);
+  assert.equal(passChance({}, ids, null), 0);
+  assert.equal(passChance({ [ids[0]]: { passed: true }, [ids[1]]: { passed: true }, [ids[2]]: { passed: false } }, ids, null), 9);
+  assert.equal(passChance({ [ids[0]]: { passed: false } }, ids, null), 0);
+  const all = Object.fromEntries(ids.map((id) => [id, { passed: true }]));
+  assert.equal(passChance(all, ids, { passed: true }), 100);
 });
