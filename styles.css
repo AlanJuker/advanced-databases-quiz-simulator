@@ -234,8 +234,15 @@ figure { margin: 12px 0; }
 
 /* Marathon and setup toggles */
 .modes .mode.best { border: 2px solid var(--good); }
-.pill.good { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--good); color: var(--bg); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--good); color: var(--bg); font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; }
 .toggles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); margin-top: 14px; }
 .toggles label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
 .toggles input { margin-top: 4px; }
 .retry-card { display: grid; gap: 6px; justify-items: start; margin: 14px 0; padding: 14px 16px; border: 2px solid var(--good); border-radius: 10px; background: var(--good-soft); }
+
+/* Setup: personalization is folded away by default */
+.personalize { margin-top: 16px; }
+.personalize summary { cursor: pointer; color: var(--muted); }
+.personalize[open] summary { margin-bottom: 4px; }
+.pill { background: var(--accent); }
+.pill.good { background: var(--good); }

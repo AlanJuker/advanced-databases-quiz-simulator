@@ -20,7 +20,7 @@ const MODES = {
   final: { bank: "final", title: "Final exam", detail: "12 multiple choice + 3 written · 30 minutes · 30 marks, like the real one", mc: 12, open: 3, minutes: 30 },
   finalQuick: { bank: "final", title: "Quick quiz", detail: "6 multiple-choice questions from Modules 5–9, no timer", mc: 6, open: 0 },
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
-  finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
+  finalWritten: { bank: "final", title: "Quick open", detail: "3 written-response questions from Modules 5–9, no timer", mc: 0, open: 3 },
   marathon: { bank: "final", title: "Multiple-choice marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: FINAL_MC },
   marathonOpen: { bank: "final", title: "Written marathon", detail: `All ${FINAL_OPEN.length} written questions in random order, graded with the 6-point checklist. A question counts once it gets all 6 marks.`, marathon: FINAL_OPEN },
   boss: { bank: "final", title: "Final boss", detail: `All ${ALL_MC.length} multiple-choice questions from every module (1–9) in random order. The hardest test on the site.`, marathon: ALL_MC },
@@ -62,9 +62,11 @@ function renderSetup() {
     return `<div class="bar-row" style="margin-top: 16px"><span>Seen ${n} / ${bank.length}</span>
       <div class="bar"><span style="width: ${pct}%"></span></div><span class="small">${pct}%</span></div>`;
   };
-  const buttons = (bank) => Object.entries(MODES).filter(([, m]) => (m.bank ?? "mid") === bank).map(([k, m]) => `
-    <button class="mode ${k === "final" || k === "finalQuick" ? "featured" : ""} ${m.marathon && k !== "boss" ? "best" : ""}" data-mode="${k}">
-      <strong>${m.title}${m.marathon && k !== "boss" ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
+  // Only six choices are shown: three quizzes, then the three marathons. finalMc and the midterm modes stay
+  // defined so old attempts still have a title.
+  const buttons = (keys) => keys.map((k) => [k, MODES[k]]).map(([k, m]) => `
+    <button class="mode ${k === "finalQuick" ? "featured" : ""} ${m.marathon && k !== "boss" ? "best" : ""}" data-mode="${k}">
+      <strong>${m.title}${k === "finalQuick" ? ' <span class="pill">Default</span>' : ""}${m.marathon && k !== "boss" ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
   const retryCards = Object.keys(MODES).filter((k) => MODES[k].marathon).map((k) => {
     const missed = load(missedKey(k), { ids: [] });
@@ -75,17 +77,20 @@ function renderSetup() {
   app.innerHTML = `
     <section class="card">
       <h2>Final exam practice · Modules 5–9</h2>
-      <p class="muted">The <strong>Final exam</strong> matches the real one: 12 multiple-choice questions and 3 written responses, a 30-minute countdown that submits by itself, and 30 marks
-      (1 per multiple-choice question, 6 per written question, 1 per checklist point). Your first attempt includes the
-      three sample questions the professor showed in class. Each attempt continues through the bank, so nothing repeats
-      until you have done everything; an unfinished attempt gives the same questions next time.</p>
-      <div class="modes">${buttons("final")}</div>
-      <div class="toggles">
-        <label><input type="checkbox" id="instant" ${load(INSTANT_KEY, true) ? "checked" : ""}>
-          <span><strong>Instant feedback</strong><br><span class="muted small">See if each answer is right, with the explanation, as soon as you pick it. Written questions get a "Show model answer" button.</span></span></label>
-        <label><input type="checkbox" id="untimed" ${load(UNTIMED_KEY, false) ? "checked" : ""}>
-          <span><strong>No time limit</strong><br><span class="muted small">The Final exam clock counts up and never submits for you.</span></span></label>
-      </div>
+      <p class="muted">Start with the <strong>Quick quiz</strong>. The <strong>Final exam</strong> is like the real one: 12 multiple
+      choice + 3 written, 30 minutes, 30 marks. Nothing repeats until you have done the whole bank.</p>
+      <div class="modes">${buttons(["finalQuick", "finalWritten", "final"])}</div>
+      <h3>Marathons</h3>
+      <div class="modes">${buttons(["marathon", "marathonOpen", "boss"])}</div>
+      <details class="personalize">
+        <summary>Personalization</summary>
+        <div class="toggles">
+          <label><input type="checkbox" id="instant" ${load(INSTANT_KEY, true) ? "checked" : ""}>
+            <span><strong>Instant feedback</strong><br><span class="muted small">See if each answer is right, with the explanation, as soon as you pick it. Written questions get a "Show model answer" button.</span></span></label>
+          <label><input type="checkbox" id="untimed" ${load(UNTIMED_KEY, false) ? "checked" : ""}>
+            <span><strong>No time limit</strong><br><span class="muted small">The Final exam clock counts up and never submits for you.</span></span></label>
+        </div>
+      </details>
       ${retryCards}
       ${coverage(FINAL)}
     </section>
