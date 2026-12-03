@@ -17,6 +17,7 @@ const LETTERS = "ABCD";
 const PATH_KEY = "adbquiz.path"; // path exam id → { percent, passed, date, tries }: latest result of each exam
 const WRONG_KEY = "adbquiz.wrong"; // question id → { w: times wrong, n: times answered }, multiple choice only
 const PATH_VISITED_KEY = "adbquiz.pathVisited"; // set on the first Path visit; until then the tab says "New"
+const TOUR_KEY = "adbquiz.pathTour"; // set once the Path tour is finished or skipped
 const PATH = pathExams(FINAL);
 const BY_ID = new Map([...QUESTIONS, ...FINAL].map((q) => [q.id, q]));
 const MODULE_NAMES = { 5: "SQL & relational algebra", 6: "Query processing & optimization", 7: "Big data & streaming", 8: "Distributed, cloud & security", 9: "Transactions & recovery" };
@@ -149,7 +150,8 @@ function renderPath() {
         <div><span class="chance-num">${chance}%</span><span class="small muted">chance to pass</span></div>
       </div>
       <p class="small muted">${passed} passed · ${failed} failed · ${PATH.length - passed - failed} to go<br>
-      Each pass +6, each fail −3 (latest try counts), marathon +10. An estimate to guide you, not a prediction.</p>
+      Each pass +6, each fail −3 (latest try counts), marathon +10. An estimate to guide you, not a prediction.<br>
+      <button class="link" data-act="tour">Show me around</button></p>
     </section>
     <ol class="path">
       ${[...new Set(PATH.map((e) => e.module))].map((mod) => {
@@ -168,7 +170,7 @@ function renderPath() {
         ${mar?.ids?.length ? `<button class="link" data-act="retry-missed" data-marathon="marathon">Retry the ${mar.ids.length} marathon questions I got wrong</button>` : ""}
       </li>
     </ol>
-    <section class="card">
+    <section class="card" id="missed">
       <div class="row spread"><h2>Your most-missed questions</h2>
         ${top.length ? `<button class="primary" data-mode="mistakes">Practice these ${top.length}</button>` : ""}</div>
       ${top.length ? top.map((x) => `
@@ -180,7 +182,82 @@ function renderPath() {
         </details>`).join("")
       : '<p class="muted">Nothing yet. Questions you get wrong in any quiz show up here, most-missed first.</p>'}
     </section>`;
+  if (!load(TOUR_KEY, false)) startTour();
 }
+
+// ───────────── Path tour: dims the page and spotlights one part at a time, like a Moodle user tour ─────────────
+const TOUR = [
+  [".chance", "Your chance to pass", "This is your estimated chance to pass the final. It starts at 0% and moves with every exam you take."],
+  [".path-step", "Three exams per module", "Each module from 5 to 9 has 3 short multiple-choice exams with different questions. You need 70% to pass each one."],
+  [".path-exam", "Start here", "Click an exam to begin. A green ✓ means you passed it, a red ✗ means you failed it. Retake any exam whenever you want: the latest try counts."],
+  [".path-step:last-child", "The final marathon", "After the modules, the marathon asks all 132 questions at once. Passing it adds the last 10%."],
+  ["#missed", "Your weak spots", "Every question you get wrong, in any quiz, is collected here, most-missed first, so you can practice them."],
+];
+
+function startTour(step = 0) {
+  endTour(false);
+  const [sel, title, text] = TOUR[step];
+  const target = document.querySelector(sel);
+  if (!target) return endTour();
+  document.documentElement.classList.add("touring");
+  window.scrollTo(0, scrollY + target.getBoundingClientRect().top - 24); // target near the top, room for the box below
+  const r = target.getBoundingClientRect();
+  const pad = 8;
+  const layer = document.createElement("div");
+  layer.className = "tour";
+  layer.innerHTML = `
+    <div class="tour-spot" style="top:${r.top - pad}px; left:${r.left - pad}px; width:${r.width + 2 * pad}px; height:${r.height + 2 * pad}px"></div>
+    <div class="tour-tip" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+      <p class="muted small">Step ${step + 1} of ${TOUR.length}</p>
+      <h3 id="tour-title">${title}</h3>
+      <p>${text}</p>
+      <div class="row spread">
+        <button class="link" data-tour="skip">Skip tour</button>
+        <div class="row">
+          ${step ? `<button data-tour="${step - 1}">Back</button>` : ""}
+          <button class="primary" data-tour="${step + 1 < TOUR.length ? step + 1 : "done"}">${step + 1 < TOUR.length ? "Next" : "Got it"}</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.append(layer);
+  // Below the spotlight if it fits, else above, else pinned to the bottom of the screen (very tall targets).
+  const tip = layer.querySelector(".tour-tip");
+  const below = r.bottom + pad + 12;
+  const above = r.top - pad - 12 - tip.offsetHeight;
+  tip.style.top = `${below + tip.offsetHeight <= innerHeight - 12 ? below : above >= 12 ? above : innerHeight - tip.offsetHeight - 12}px`;
+  tip.style.left = `${Math.min(Math.max(16, r.left), innerWidth - tip.offsetWidth - 16)}px`;
+  layer.dataset.step = step;
+  tip.querySelector(".primary").focus();
+}
+
+function endTour(finished = true) {
+  document.querySelector(".tour")?.remove();
+  if (!finished) return;
+  document.documentElement.classList.remove("touring");
+  save(TOUR_KEY, true);
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tour]");
+  if (!b) return;
+  const v = b.dataset.tour;
+  if (v === "skip" || v === "done") endTour();
+  else startTour(Number(v));
+});
+
+document.addEventListener("keydown", (e) => {
+  const layer = document.querySelector(".tour");
+  if (!layer) return;
+  const step = Number(layer.dataset.step);
+  if (e.key === "Escape") endTour();
+  else if (e.key === "ArrowRight") step + 1 < TOUR.length ? startTour(step + 1) : endTour();
+  else if (e.key === "ArrowLeft" && step) startTour(step - 1);
+});
+
+window.addEventListener("resize", () => {
+  const layer = document.querySelector(".tour");
+  if (layer) startTour(Number(layer.dataset.step));
+});
 
 const toItem = (q) => (q.type === "mc"
   ? { q, order: shuffle([0, 1, 2, 3]), choice: null, flagged: false }
@@ -479,6 +556,7 @@ app.addEventListener("click", (e) => {
     startQuiz(k, load(missedKey(k), { ids: [] }));
   }
   else if (act === "setup") home();
+  else if (act === "tour") startTour();
   else if (act === "clear-history" && confirm("Delete all saved attempts?")) {
     save(HISTORY_KEY, []);
     renderSetup();
