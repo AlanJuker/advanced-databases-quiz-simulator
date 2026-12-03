@@ -82,10 +82,7 @@ function renderSetup() {
       <span class="muted small">Score so far ${marathonPercent(missed)}%. Retry only those; your score updates as you fix them.</span>
       <button data-act="retry-missed" data-marathon="${k}">Retry the ${missed.ids.length} I got wrong</button></div>` : "";
   }).join("");
-  const newPath = !load(PATH_VISITED_KEY, false);
   app.innerHTML = `
-    ${newPath ? `<a class="path-banner" href="path.html"><span class="pill">New</span> <strong>Path</strong>
-      <span class="muted small">3 short exams per module, a ✓ or ✗ on each, and your chance to pass the final.</span></a>` : ""}
     <section class="card">
       <h2>Final exam practice · Modules 5–9</h2>
       <p class="muted">Start with the <strong>Quick quiz</strong>. The <strong>Final exam</strong> is like the real one: 12 multiple
@@ -125,7 +122,6 @@ const home = () => (onPath ? renderPath() : renderSetup());
 function renderPath() {
   state = null;
   save(PATH_VISITED_KEY, true);
-  document.querySelector(".site-nav .new")?.classList.remove("new");
   const results = load(PATH_KEY, {});
   const mar = load(missedKey("marathon"), null);
   const marathon = mar?.total ? { percent: marathonPercent(mar), passed: marathonPercent(mar) >= PASS_MARK } : null;
