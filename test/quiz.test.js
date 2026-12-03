@@ -184,3 +184,9 @@ test("pass chance: passes add, fails subtract, clamped to 0-100", () => {
   const all = Object.fromEntries(ids.map((id) => [id, { passed: true }]));
   assert.equal(passChance(all, ids, { passed: true }), 100);
 });
+
+test("every Cascade 'Test your knowledge' question is in a bank (54 unique, Modules 4-9)", () => {
+  const tyk = [...QUESTIONS, ...FINAL].filter((q) => q.tyk);
+  assert.ok(tyk.length >= 54);
+  for (const m of [4, 5, 6, 7, 8, 9]) assert.ok(tyk.filter((q) => q.module === m).length >= 8, `module ${m}`);
+});

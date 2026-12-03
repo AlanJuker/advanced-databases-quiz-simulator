@@ -301,3 +301,4 @@ html.touring { overflow: hidden; }
 .tour-tip .muted { margin: 0; }
 @keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-tip { transition: none; animation: none; } }
+.badge.tyk { background: var(--warn-soft); color: var(--warn); }

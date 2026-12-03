@@ -189,7 +189,7 @@ const TOUR = [
   [".chance", "Your chance to pass", "This is your estimated chance to pass the final. It starts at 0% and moves with every exam you take."],
   [".path-step", "Three exams per module", "Each module from 5 to 9 has 3 short multiple-choice exams with different questions. You need 70% to pass each one."],
   [".path-exam", "Start here", "Click an exam to begin. A green ✓ means you passed it, a red ✗ means you failed it. Retake any exam whenever you want: the latest try counts."],
-  [".path-step:last-child", "The final marathon", "After the modules, the marathon asks all 132 questions at once. Passing it adds the last 10%."],
+  [".path-step:last-child", "The final marathon", `After the modules, the marathon asks all ${FINAL_MC.length} questions at once. Passing it adds the last 10%.`],
   ["#missed", "Your weak spots", "Every question you get wrong, in any quiz, lands in this quiz. Answer it right and it leaves the quiz."],
 ];
 
@@ -345,6 +345,7 @@ function renderQuestion() {
         <span class="badge">${q.type === "mc" ? "Multiple choice" : it.marks ? `Written response · ${it.marks} marks` : "Open question"}</span>
         ${q.kind === "code" ? '<span class="badge code">Scenario</span>' : ""}
         ${q.sample ? '<span class="badge sample">Professor\'s sample</span>' : ""}
+        ${q.tyk ? '<span class="badge tyk">Cascade: Test your knowledge</span>' : ""}
       </div>
       <p class="prompt" id="prompt">${esc(q.prompt)}</p>
       ${q.code ? `<pre><code>${esc(q.code)}</code></pre>` : ""}
@@ -514,6 +515,7 @@ function reviewItem(it, i) {
       <span class="badge">Q${i + 1}</span><span class="badge">Module ${q.module}</span>
       ${q.kind === "code" ? '<span class="badge code">Scenario</span>' : ""}
       ${q.sample ? '<span class="badge sample">Professor\'s sample</span>' : ""}
+        ${q.tyk ? '<span class="badge tyk">Cascade: Test your knowledge</span>' : ""}
       <span class="badge">${q.type === "mc" ? `${s} / 1` : it.marks ? `${Math.round(s * it.marks * 10) / 10} / ${it.marks} marks` : `${Math.round(s * 100)}%`}</span>
     </div>
     <p class="prompt">${esc(q.prompt)}</p>

@@ -12,8 +12,8 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 | **Quick quiz** | 6 multiple-choice questions from Modules 5–9, no timer |
 | **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
 | **Quick open** | 3 written-response questions from Modules 5–9, no timer |
-| **Multiple-choice marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
-| **Final boss** | every multiple-choice question from Modules 1–9 (315) in a random order, with the same retry rounds |
+| **Multiple-choice marathon** | all 142 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
+| **Final boss** | every multiple-choice question from Modules 1–9 (330) in a random order, with the same retry rounds |
 | **Written marathon** | all 21 written questions in a random order, graded with the 6-point checklist; retry the ones without full marks |
 
 - **Path** (`path.html`): Modules 5 to 9, each split into three multiple-choice exams with no shared questions, 70% to pass. Every exam shows ✓ or ✗ for its latest try, a centered meter estimates your chance to pass (pass +6, fail −3, marathon +10), the multiple-choice marathon closes the path, and below it a mistakes quiz with every question whose latest answer was wrong. The tab is marked *New* until the first visit.
@@ -21,7 +21,8 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 - **Marathon retries:** the questions you got wrong (unanswered counts as wrong) are saved, the end screen offers a retry round with only those, and the Marathon score in *Your attempts* updates to the latest result. The start screen offers the retry again if you close the page.
 - **Marks:** 1 per multiple-choice question and 6 per written question, 1 per checklist point, which adds up to the announced 30 marks. The 1/6 split is inferred from the professor's fast-grading checklists (1 mark per required element).
 - **Written questions** use the professor's format: a scenario, a *Required response* and an *Answer format* (one SQL block or one to three sentences). Your first final exam includes the three sample questions shown in class (recovery with a checkpoint, GRANT/REVOKE for `data_analyst`, the four largest farmers_market purchases), marked *Professor's sample*.
-- **Bank (`final-bank.js`):** 153 questions: 132 multiple choice and 21 written, from the Cascade readings and the Module 5, 6, 7 and 9 in-class activities.
+- **Cascade "Test your knowledge":** every question from the Module 4–9 end-of-module quizzes is in the banks, marked with a *Cascade: Test your knowledge* badge.
+- **Bank (`final-bank.js`):** 163 questions: 142 multiple choice and 21 written, from the Cascade readings and the Module 5, 6, 7 and 9 in-class activities.
 
 | Module | Topics |
 | --- | --- |

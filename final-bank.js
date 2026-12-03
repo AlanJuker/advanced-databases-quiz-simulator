@@ -289,28 +289,28 @@ const FINAL = [
 
   // ───────────────────────── Module 5: SQL, relational algebra & query expression ─────────────────────────
   {
-    id: "f5-01", module: 5, type: "mc", kind: "theory",
+    id: "f5-01", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "What does the SELECT clause specify in a query?",
     options: ["The columns or expressions shown in the result", "The table or tables the data comes from", "The condition rows must meet to be kept", "The order in which result rows appear"],
     answer: 0,
     explanation: "SELECT lists the columns or calculated expressions in the result set. FROM names the tables, WHERE filters rows and ORDER BY sorts.",
   },
   {
-    id: "f5-02", module: 5, type: "mc", kind: "theory",
+    id: "f5-02", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "Which relational algebra operation is most similar to SQL's WHERE clause?",
     options: ["Selection", "Projection", "Union", "Join"],
     answer: 0,
     explanation: "Selection chooses the rows that satisfy a condition, exactly what WHERE does. Projection chooses columns, like the column list in SELECT.",
   },
   {
-    id: "f5-03", module: 5, type: "mc", kind: "theory",
+    id: "f5-03", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "Which relational algebra operation is most similar to listing the columns in SQL's SELECT clause?",
     options: ["Projection", "Selection", "Cartesian product", "Difference"],
     answer: 0,
     explanation: "Projection keeps only the chosen columns. The confusing naming is the trap: SQL's SELECT clause does projection, while relational algebra's selection is SQL's WHERE.",
   },
   {
-    id: "f5-04", module: 5, type: "mc", kind: "theory",
+    id: "f5-04", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the difference between UNION and UNION ALL?",
     options: [
       "UNION removes duplicate rows; UNION ALL keeps them",
@@ -334,7 +334,7 @@ const FINAL = [
     explanation: "UNION places the second result set under the first. If one side returned one column and the other three, the rows could not form one consistent table.",
   },
   {
-    id: "f5-06", module: 5, type: "mc", kind: "theory",
+    id: "f5-06", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "Why are joins needed in a well-designed relational database?",
     options: [
       "Related data is stored in separate tables",
@@ -394,7 +394,7 @@ const FINAL = [
     explanation: "A calculated column exists only in the result set. ROUND improves presentation but does not change the stored data.",
   },
   {
-    id: "f5-11", module: 5, type: "mc", kind: "theory",
+    id: "f5-11", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "What is a calculated column such as purchase_total?",
     options: [
       "A value computed from an expression",
@@ -406,7 +406,7 @@ const FINAL = [
     explanation: "A calculated column is produced by an expression (quantity × price) at query time. AS purchase_total just gives it a readable name.",
   },
   {
-    id: "f5-12", module: 5, type: "mc", kind: "theory",
+    id: "f5-12", module: 5, type: "mc", kind: "theory", tyk: true,
     prompt: "In the module examples, why do most queries combine ORDER BY with LIMIT 4?",
     options: [
       "So the four rows shown are predictable",
@@ -522,7 +522,7 @@ const FINAL = [
 
   // ───────────────────────── Module 6: Query processing & optimization ─────────────────────────
   {
-    id: "f6-01", module: 6, type: "mc", kind: "theory",
+    id: "f6-01", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the difference between WHERE and HAVING?",
     options: [
       "WHERE filters rows before grouping; HAVING filters groups after",
@@ -546,7 +546,7 @@ const FINAL = [
     explanation: "WHERE is evaluated before GROUP BY, when rows are not grouped and no aggregate exists yet. The aggregate condition must go in HAVING.",
   },
   {
-    id: "f6-03", module: 6, type: "mc", kind: "theory",
+    id: "f6-03", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "What does GROUP BY do?",
     options: [
       "Partitions rows so aggregates are computed per group",
@@ -582,7 +582,7 @@ const FINAL = [
     explanation: "The course notes that the SELECT alias total_sales is not available when HAVING evaluates, so the aggregate expression is repeated.",
   },
   {
-    id: "f6-06", module: 6, type: "mc", kind: "theory",
+    id: "f6-06", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "What does a WHERE NOT EXISTS (correlated subquery) pattern express?",
     options: ["Set difference", "Intersection", "Union", "Aggregation"],
     answer: 0,
@@ -613,7 +613,7 @@ const FINAL = [
     explanation: "SQL states what you want, not how to compute it. The optimizer chooses the plan, which is why two equivalent queries can cost very different amounts of work.",
   },
   {
-    id: "f6-09", module: 6, type: "mc", kind: "theory",
+    id: "f6-09", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "Which query-processing stage confirms that every table and column in the query exists in the schema?",
     options: ["Validation", "Scanning", "Code generation", "Runtime processing"],
     answer: 0,
@@ -699,7 +699,7 @@ const FINAL = [
     explanation: "Pipelining streams rows from one operation to the next without writing intermediate results to disk in between.",
   },
   {
-    id: "f6-17", module: 6, type: "mc", kind: "theory",
+    id: "f6-17", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "What is a query tree?",
     options: [
       "Base relations as leaves, operations as internal nodes",
@@ -766,7 +766,7 @@ const FINAL = [
     explanation: "The same hash function sends matching join values to corresponding buckets, so rows are compared only within those buckets. In the worked example it needed 8,539 block accesses versus 30,500 for nested-loop.",
   },
   {
-    id: "f6-23", module: 6, type: "mc", kind: "theory",
+    id: "f6-23", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "In MySQL EXPLAIN output, what does type = ALL indicate?",
     options: [
       "A full table scan: every row is examined",
@@ -778,7 +778,7 @@ const FINAL = [
     explanation: "ALL is the most expensive access type and signals a missing or unused index. type = ref means rows are found through an index, as in the optimized vendor_id query.",
   },
   {
-    id: "f6-24", module: 6, type: "mc", kind: "theory",
+    id: "f6-24", module: 6, type: "mc", kind: "theory", tyk: true,
     prompt: "Marco's Peppers has 1,814 of the 4,221 purchases. What is the selectivity of vendor_id = 7, and what does it suggest?",
     options: [
       "0.43: the filter is not very selective",
@@ -790,7 +790,7 @@ const FINAL = [
     explanation: "Selectivity = matching rows / total rows = 1,814 / 4,221 ≈ 0.43. Keeping 43% is not very selective, so the improvement is only about 2.3×; a smaller vendor would show a much larger gain.",
   },
   {
-    id: "f6-25", module: 6, type: "mc", kind: "code",
+    id: "f6-25", module: 6, type: "mc", kind: "code", tyk: true,
     prompt: "customer_purchases has 4,221 rows, and 1,814 of them belong to vendor 7. These two queries return identical results. Why does the second need about 1,274 block accesses instead of about 2,954?",
     code: "-- Naive\n... JOIN vendor ... JOIN product ... JOIN product_category ...\nGROUP BY v.vendor_id, v.vendor_name, p.product_name, pc.product_category_name\nHAVING v.vendor_id = 7\n\n-- Optimized\n... JOIN vendor ... JOIN product ... JOIN product_category ...\nWHERE cp.vendor_id = 7\nGROUP BY v.vendor_name, p.product_name, pc.product_category_name",
     options: [
@@ -852,7 +852,7 @@ const FINAL = [
     explanation: "Variety is the range of forms data takes: structured, semi-structured (JSON, XML) and unstructured (emails, images, video).",
   },
   {
-    id: "f7-04", module: 7, type: "mc", kind: "theory",
+    id: "f7-04", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the key difference between OLTP and OLAP?",
     options: [
       "OLTP: fast single-row operations; OLAP: large aggregations",
@@ -950,7 +950,7 @@ const FINAL = [
     explanation: "The pipeline does the expensive JOIN and GROUP BY work once on a schedule, so every dashboard refresh reads small summary rows instead of scanning all raw purchases.",
   },
   {
-    id: "f7-13", module: 7, type: "mc", kind: "theory",
+    id: "f7-13", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the relationship between Hadoop, HDFS, MapReduce and Spark?",
     options: [
       "HDFS stores, MapReduce computed; Spark does it in memory",
@@ -962,7 +962,7 @@ const FINAL = [
     explanation: "Hadoop introduced HDFS for distributed storage and MapReduce for parallel processing. Spark replaced MapReduce with faster in-memory processing and can use HDFS or cloud storage.",
   },
   {
-    id: "f7-14", module: 7, type: "mc", kind: "theory",
+    id: "f7-14", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What does spark.readStream do differently from spark.read?",
     options: [
       "It processes new data continuously as it arrives",
@@ -974,7 +974,7 @@ const FINAL = [
     explanation: "spark.read loads a bounded dataset once. spark.readStream creates an unbounded streaming DataFrame that keeps polling its source and processes new data incrementally.",
   },
   {
-    id: "f7-15", module: 7, type: "mc", kind: "theory",
+    id: "f7-15", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What is a Delta table in Databricks?",
     options: [
       "A versioned, transactional table queryable with SQL",
@@ -986,7 +986,7 @@ const FINAL = [
     explanation: "Delta Lake adds ACID transactions, versioning and schema enforcement on top of Parquet files in cloud storage, so PySpark results can be queried with SQL.",
   },
   {
-    id: "f7-16", module: 7, type: "mc", kind: "theory",
+    id: "f7-16", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What does .partitionBy(\"market_date\") do when writing a Delta table?",
     options: [
       "Stores each date apart so filters skip the rest",
@@ -998,7 +998,7 @@ const FINAL = [
     explanation: "Partitioning splits physical storage by the key, so a query with WHERE market_date = '2019-07-03' reads only that partition instead of the whole table.",
   },
   {
-    id: "f7-17", module: 7, type: "mc", kind: "theory",
+    id: "f7-17", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "In stream processing, what is a window?",
     options: [
       "A bounded slice of the stream used for computation",
@@ -1022,7 +1022,7 @@ const FINAL = [
     explanation: "A watermark is a lateness threshold. Events arriving after it are dropped instead of being added to an old window.",
   },
   {
-    id: "f7-19", module: 7, type: "mc", kind: "theory",
+    id: "f7-19", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "Which processing model fits a weekly vendor performance report?",
     options: [
       "Batch, because the data can be processed after the week",
@@ -1053,7 +1053,7 @@ const FINAL = [
     explanation: "Incremental processing, done with Delta Lake MERGE INTO, touches only changed rows. Caching avoids recomputing a DataFrame used several times within one run.",
   },
   {
-    id: "f7-22", module: 7, type: "mc", kind: "theory",
+    id: "f7-22", module: 7, type: "mc", kind: "theory", tyk: true,
     prompt: "What is a PySpark DataFrame?",
     options: [
       "A distributed table split across many machines",
@@ -1117,7 +1117,7 @@ const FINAL = [
 
   // ───────────────────────── Module 8: Cloud, distributed, security & parallel ─────────────────────────
   {
-    id: "f8-01", module: 8, type: "mc", kind: "theory",
+    id: "f8-01", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What is a distributed database?",
     options: [
       "Logically related databases spread over a network",
@@ -1129,7 +1129,7 @@ const FINAL = [
     explanation: "A distributed database spreads logically related data across sites connected by a network. The DDBMS makes the distribution transparent, so users see one consistent view.",
   },
   {
-    id: "f8-02", module: 8, type: "mc", kind: "theory",
+    id: "f8-02", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What does location transparency mean?",
     options: [
       "Users access data without knowing where it is stored",
@@ -1172,7 +1172,7 @@ const FINAL = [
     explanation: "Reliability is running correctly at a point in time; availability is staying usable over time. Distribution improves availability because other sites keep running if one fails.",
   },
   {
-    id: "f8-06", module: 8, type: "mc", kind: "theory",
+    id: "f8-06", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What is horizontal fragmentation, also called sharding?",
     options: ["Dividing a table by rows", "Dividing a table by columns", "Copying a table to every site", "Encrypting each column"],
     answer: 0,
@@ -1198,7 +1198,7 @@ const FINAL = [
     explanation: "Fragmentation decides how data is divided, replication decides which copies exist, and allocation decides where they live, based on usage and sensitivity.",
   },
   {
-    id: "f8-09", module: 8, type: "mc", kind: "theory",
+    id: "f8-09", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "Why is replication useful, and what does it cost?",
     options: [
       "Better availability and reads; more update coordination",
@@ -1222,7 +1222,7 @@ const FINAL = [
     explanation: "With multiple copies, an update that does not reach every replica leaves users reading stale data, so the system must propagate updates and resolve conflicts.",
   },
   {
-    id: "f8-11", module: 8, type: "mc", kind: "theory",
+    id: "f8-11", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What is horizontal scalability?",
     options: [
       "Adding more nodes to share storage or processing",
@@ -1241,7 +1241,7 @@ const FINAL = [
     explanation: "Shared nothing is the most common parallel architecture. Shared memory suffers contention as processors grow, and shared disk can bottleneck on disk and network bandwidth.",
   },
   {
-    id: "f8-13", module: 8, type: "mc", kind: "theory",
+    id: "f8-13", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "Why are distributed queries more complex than centralized ones?",
     options: [
       "They must weigh data location, replicas and network cost",
@@ -1298,7 +1298,7 @@ const FINAL = [
     explanation: "GRANT OPTION allows a user to grant the privilege they hold to others, if policy allows. CREATE creates objects, UPDATE modifies rows and SELECT reads data.",
   },
   {
-    id: "f8-19", module: 8, type: "mc", kind: "theory",
+    id: "f8-19", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the purpose of role-based access control (RBAC)?",
     options: [
       "Privileges go to roles; users get them through roles",
@@ -1310,7 +1310,7 @@ const FINAL = [
     explanation: "RBAC assigns privileges to roles such as data_analyst, not to individuals. Row-level security limits rows, and encryption protects stored and moving data.",
   },
   {
-    id: "f8-20", module: 8, type: "mc", kind: "theory",
+    id: "f8-20", module: 8, type: "mc", kind: "theory", tyk: true,
     prompt: "What does the principle of least privilege require?",
     options: [
       "Users and services get only the access they need",
@@ -1400,7 +1400,7 @@ const FINAL = [
     explanation: "Atomicity is all-or-nothing. Consistency moves the database from one valid state to another, isolation hides concurrent transactions from each other, and durability keeps committed changes.",
   },
   {
-    id: "f9-02", module: 9, type: "mc", kind: "theory",
+    id: "f9-02", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "Which ACID property is mainly the job of the concurrency control subsystem?",
     options: ["Isolation", "Atomicity", "Durability", "Consistency"],
     answer: 0,
@@ -1421,7 +1421,7 @@ const FINAL = [
     explanation: "After the final statement it is partially committed. Once the commit record is durable it becomes committed, then terminated. A failure before that leads to failed and a rollback.",
   },
   {
-    id: "f9-05", module: 9, type: "mc", kind: "theory",
+    id: "f9-05", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "When does a transaction reach its commit point?",
     options: [
       "When it succeeds and its log is on disk",
@@ -1457,7 +1457,7 @@ const FINAL = [
     explanation: "A serializable schedule interleaves operations but produces the same result as some serial order, so it is correct without being literally serial.",
   },
   {
-    id: "f9-08", module: 9, type: "mc", kind: "theory",
+    id: "f9-08", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "Two transactions read a vendor's inventory count, each subtracts its own sale and writes the result back, and the second write overwrites the first. What problem is this?",
     options: ["Lost update", "Dirty read", "Unrepeatable read", "Incorrect summary"],
     answer: 0,
@@ -1509,7 +1509,7 @@ const FINAL = [
     explanation: "A transaction acquires locks in a growing phase and releases them in a shrinking phase, never the reverse. This guarantees serializability.",
   },
   {
-    id: "f9-14", module: 9, type: "mc", kind: "theory",
+    id: "f9-14", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "Under strict two-phase locking, when does a transaction release its exclusive locks?",
     options: [
       "Only after it commits or aborts",
@@ -1588,7 +1588,7 @@ const FINAL = [
     explanation: "WAL writes the log record first, so any change can be undone or redone after a crash. An UNLOGGED table skips exactly this protection.",
   },
   {
-    id: "f9-21", module: 9, type: "mc", kind: "theory",
+    id: "f9-21", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "During crash recovery, which transactions require UNDO?",
     options: [
       "Those not committed at the crash",
@@ -1612,7 +1612,7 @@ const FINAL = [
     explanation: "UNDO restores the old value (before image) of uncommitted work; REDO re-applies the new value (after image) of committed work.",
   },
   {
-    id: "f9-23", module: 9, type: "mc", kind: "theory",
+    id: "f9-23", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the main purpose of a checkpoint in the system log?",
     options: [
       "To limit how far back recovery must scan the log",
@@ -1624,7 +1624,7 @@ const FINAL = [
     explanation: "A checkpoint confirms everything before it is already safely on disk, so recovery starts from the most recent checkpoint. Fuzzy checkpointing does this without pausing the system.",
   },
   {
-    id: "f9-24", module: 9, type: "mc", kind: "theory",
+    id: "f9-24", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "Which recovery approach never needs UNDO, because changes are never written to disk before commit?",
     options: ["Deferred update (NO-UNDO/REDO)", "Immediate update (UNDO/REDO)", "Shadow paging", "ARIES"],
     answer: 0,
@@ -1650,7 +1650,7 @@ const FINAL = [
     explanation: "The log is small, so frequent log backups plus the last full backup let the system recover recent committed work after media or catastrophic failure.",
   },
   {
-    id: "f9-27", module: 9, type: "mc", kind: "theory",
+    id: "f9-27", module: 9, type: "mc", kind: "theory", tyk: true,
     prompt: "What is the defining feature of an UNLOGGED table in PostgreSQL?",
     options: [
       "It skips the WAL: faster writes, not crash-safe",
@@ -1723,6 +1723,126 @@ const FINAL = [
     ],
     answer: 0,
     explanation: "T4 committed before the checkpoint, so it is already on disk. T5 committed after it, so its changes must be redone. T6 never committed, so its changes are undone with the before image.",
+  },
+  {
+    id: "f5-t1", module: 5, type: "mc", kind: "theory", tyk: true,
+    prompt: "Which SQL operator is used for text pattern matching?",
+    options: [
+      "LIKE",
+      "BETWEEN",
+      "IN",
+      "ORDER BY",
+    ],
+    answer: 0,
+    explanation: "LIKE matches text patterns: WHERE product_name LIKE '%Peppers%' finds every name that contains Peppers.",
+  },
+  {
+    id: "f5-t2", module: 5, type: "mc", kind: "theory", tyk: true,
+    prompt: "What does the FROM clause specify?",
+    options: [
+      "The table or tables the query reads from",
+      "The columns or expressions to display",
+      "The condition that filters the rows",
+      "The order in which rows are returned",
+    ],
+    answer: 0,
+    explanation: "FROM tells the DBMS which table or tables are needed. SELECT picks the columns and WHERE filters the rows.",
+  },
+  {
+    id: "f5-t3", module: 5, type: "mc", kind: "theory", tyk: true,
+    prompt: "Which clause filters rows?",
+    options: [
+      "WHERE",
+      "SELECT",
+      "ORDER BY",
+      "FROM",
+    ],
+    answer: 0,
+    explanation: "WHERE keeps only the rows that meet a condition. SELECT chooses columns, ORDER BY sorts, FROM names the tables.",
+  },
+  {
+    id: "f5-t4", module: 5, type: "mc", kind: "theory", tyk: true,
+    prompt: "What does UNION do?",
+    options: [
+      "Combines compatible results and removes duplicates",
+      "Combines results and keeps every duplicate row",
+      "Joins two tables on a matching column",
+      "Returns only rows found in both results",
+    ],
+    answer: 0,
+    explanation: "UNION stacks two compatible result sets and removes duplicate rows. UNION ALL is the one that keeps duplicates.",
+  },
+  {
+    id: "f6-t1", module: 6, type: "mc", kind: "theory", tyk: true,
+    prompt: "What is the practical difference between J1 (nested-loop) and J4 (partition-hash) join?",
+    options: [
+      "J1 rescans the inner table per outer row; J4 matches within hash buckets",
+      "J1 always runs faster because it never needs to build a hash table",
+      "They return different results when the tables are not sorted first",
+      "J4 only works when both tables are already sorted on the join key",
+    ],
+    answer: 0,
+    explanation: "J1 scans the inner table once for every outer row. J4 hashes both tables into buckets and compares rows only within matching buckets. In the worked example J4 needed 8,539 block accesses against J1's 30,500.",
+  },
+  {
+    id: "f6-t2", module: 6, type: "mc", kind: "theory", tyk: true,
+    prompt: "What does Rule 2 (push selections down) achieve?",
+    options: [
+      "Filters run early, so fewer rows reach the joins",
+      "Joins run first, so filters see every row",
+      "Only the needed columns are kept in each row",
+      "The most restrictive join is moved to the top",
+    ],
+    answer: 0,
+    explanation: "Pushing selections down applies filters early in the query tree, so intermediate results are smaller before joins and other expensive steps. Keeping only needed columns is Rule 5.",
+  },
+  {
+    id: "f6-t3", module: 6, type: "mc", kind: "theory", tyk: true,
+    prompt: "What is selectivity?",
+    options: [
+      "The fraction of rows that pass a condition",
+      "The number of indexes on a table",
+      "The share of columns a query selects",
+      "The time a query takes to run",
+    ],
+    answer: 0,
+    explanation: "Selectivity = matching rows / total rows. For vendor 7 in farmers_market it is 1,814 / 4,221 ≈ 0.43.",
+  },
+  {
+    id: "f8-t1", module: 8, type: "mc", kind: "theory", tyk: true,
+    prompt: "What is vertical scalability?",
+    options: [
+      "Adding CPU, memory or storage to one node",
+      "Adding more nodes to share the work",
+      "Splitting a table into row-based fragments",
+      "Copying data to several sites",
+    ],
+    answer: 0,
+    explanation: "Vertical scaling makes one node bigger (more CPU, memory or storage). Horizontal scaling adds more nodes.",
+  },
+  {
+    id: "f8-t2", module: 8, type: "mc", kind: "theory", tyk: true,
+    prompt: "What does confidentiality protect against?",
+    options: [
+      "Unauthorized disclosure of sensitive data",
+      "Unauthorized changes to stored data",
+      "Data being unavailable when needed",
+      "Slow queries on large tables",
+    ],
+    answer: 0,
+    explanation: "Confidentiality keeps sensitive data from being disclosed to people who should not see it. Unauthorized changes are integrity; being reachable when needed is availability.",
+  },
+  {
+    id: "f8-t3", module: 8, type: "mc", kind: "theory", tyk: true,
+    prompt: "Why is least privilege important?",
+    options: [
+      "It limits unnecessary access, which reduces risk",
+      "It gives every user full administrator rights",
+      "It removes the need for authentication",
+      "It makes every query run faster",
+    ],
+    answer: 0,
+    explanation: "Least privilege gives each user or role only the access it needs, so a mistake or a stolen account can do less damage.",
   },
 ];
 
