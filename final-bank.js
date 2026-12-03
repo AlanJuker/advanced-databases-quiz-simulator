@@ -791,7 +791,7 @@ const FINAL = [
   },
   {
     id: "f6-25", module: 6, type: "mc", kind: "code",
-    prompt: "These two queries return identical results. Why does the second need about 1,274 block accesses instead of about 2,954?",
+    prompt: "customer_purchases has 4,221 rows, and 1,814 of them belong to vendor 7. These two queries return identical results. Why does the second need about 1,274 block accesses instead of about 2,954?",
     code: "-- Naive\n... JOIN vendor ... JOIN product ... JOIN product_category ...\nGROUP BY v.vendor_id, v.vendor_name, p.product_name, pc.product_category_name\nHAVING v.vendor_id = 7\n\n-- Optimized\n... JOIN vendor ... JOIN product ... JOIN product_category ...\nWHERE cp.vendor_id = 7\nGROUP BY v.vendor_name, p.product_name, pc.product_category_name",
     options: [
       "Only 1,814 rows enter the joins instead of 4,221",
