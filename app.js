@@ -22,8 +22,8 @@ const MODES = {
   finalMc: { bank: "final", title: "Final: multiple choice", detail: "12 multiple-choice questions from Modules 5–9, no timer", mc: 12, open: 0 },
   finalWritten: { bank: "final", title: "Final: written", detail: "3 written-response questions, no timer", mc: 0, open: 3 },
   marathon: { bank: "final", title: "Multiple-choice marathon", detail: `All ${FINAL_MC.length} multiple-choice questions from Modules 5–9 in random order. Pass it (${PASS_MARK}%+) and you are ready for the final.`, marathon: FINAL_MC },
-  boss: { bank: "final", title: "Final boss", detail: `All ${ALL_MC.length} multiple-choice questions from every module (1–9) in random order. The hardest test on the site.`, marathon: ALL_MC },
   marathonOpen: { bank: "final", title: "Written marathon", detail: `All ${FINAL_OPEN.length} written questions in random order, graded with the 6-point checklist. A question counts once it gets all 6 marks.`, marathon: FINAL_OPEN },
+  boss: { bank: "final", title: "Final boss", detail: `All ${ALL_MC.length} multiple-choice questions from every module (1–9) in random order. The hardest test on the site.`, marathon: ALL_MC },
   real: { title: "Midterm quiz", detail: "12 multiple choice + 3 open questions from Modules 1–4", mc: 12, open: 3 },
   quick: { title: "Midterm quick quiz", detail: "6 multiple-choice questions from Modules 1–4", mc: 6, open: 0 },
   open: { title: "Midterm open quiz", detail: "3 open questions from Modules 1–4", mc: 0, open: 3 },
@@ -63,8 +63,8 @@ function renderSetup() {
       <div class="bar"><span style="width: ${pct}%"></span></div><span class="small">${pct}%</span></div>`;
   };
   const buttons = (bank) => Object.entries(MODES).filter(([, m]) => (m.bank ?? "mid") === bank).map(([k, m]) => `
-    <button class="mode ${k === "final" || k === "finalQuick" ? "featured" : ""} ${m.marathon ? "best" : ""}" data-mode="${k}">
-      <strong>${m.title}${m.marathon ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
+    <button class="mode ${k === "final" || k === "finalQuick" ? "featured" : ""} ${m.marathon && k !== "boss" ? "best" : ""}" data-mode="${k}">
+      <strong>${m.title}${m.marathon && k !== "boss" ? ' <span class="pill good">Exam-ready check</span>' : ""}</strong><span class="muted small">${m.detail}</span>
     </button>`).join("");
   const retryCards = Object.keys(MODES).filter((k) => MODES[k].marathon).map((k) => {
     const missed = load(missedKey(k), { ids: [] });
