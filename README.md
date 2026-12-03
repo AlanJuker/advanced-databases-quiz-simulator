@@ -11,7 +11,7 @@ A practice simulator for **Advanced Databases (MCAI 510)**: the **final exam** (
 | **Final exam** | 12 multiple choice + 3 written responses from Modules 5–9, 30-minute countdown that submits by itself, 30 marks |
 | **Quick quiz** | 6 multiple-choice questions from Modules 5–9, no timer |
 | **Final: multiple choice** | 12 multiple-choice questions from Modules 5–9, no timer |
-| **Final: written** | 3 written-response questions, no timer |
+| **Quick open** | 3 written-response questions from Modules 5–9, no timer |
 | **Multiple-choice marathon** | all 132 final multiple-choice questions in a random order; afterwards, retry only the ones you got wrong until the score reaches 100% |
 | **Final boss** | every multiple-choice question from Modules 1–9 (315) in a random order, with the same retry rounds |
 | **Written marathon** | all 21 written questions in a random order, graded with the 6-point checklist; retry the ones without full marks |
